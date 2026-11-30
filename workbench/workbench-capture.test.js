@@ -179,6 +179,38 @@ test('RAW finalizes n before punctuation and leaves the caret after it', () => {
   assert.equal(input.value, 'ほん。か');
 });
 
+test('RAW converts typed hyphens to long vowel marks', () => {
+  const { input } = boot(async () => null, { raw: true });
+  input.value = '';
+  input.selectionStart = input.selectionEnd = 0;
+  for (const key of 'ko-hi-') typeCapture(input, key);
+  assert.equal(input.value, 'こーひー');
+  assert.equal(input.selectionStart, 4);
+  typeCapture(input, ',');
+  typeCapture(input, '.');
+  assert.equal(input.value, 'こーひー、。');
+});
+
+test('RAW finalizes pending n before a long vowel mark', () => {
+  const { input } = boot(async () => null, { raw: true });
+  input.value = '';
+  input.selectionStart = input.selectionEnd = 0;
+  typeCapture(input, 'n');
+  typeCapture(input, '-');
+  assert.equal(input.value, 'んー');
+  assert.equal(input.selectionStart, 2);
+});
+
+test('normal input and RAW pasted hyphens remain unchanged', () => {
+  for (const raw of [false, true]) {
+    const { input } = boot(async () => null, { raw });
+    input.value = '';
+    input.selectionStart = input.selectionEnd = 0;
+    typeCapture(input, '-', raw ? 'insertFromPaste' : 'insertText');
+    assert.equal(input.value, '-');
+  }
+});
+
 test('RAW respects the keyboard layout and uses native insertion', () => {
   const { input } = boot(async () => null, { raw: true });
   let prevented = false;
