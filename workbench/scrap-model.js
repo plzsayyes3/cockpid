@@ -30,11 +30,19 @@
     for(let i=a.length-1;i>0;i--) {const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
     return a;
   }
-  function selectIdeas(ideas, context, {limit=10,rng=Math.random,pinned=[]}={}) {
+  function reviewEligible(review,today=dates()[0]) {
+    return !review?.next_review || review.next_review<=today;
+  }
+  function nextIdeaReview(review={},action='skip',today=dates()[0]) {
+    const n=action==='reset'?0:Math.min(7,Math.max(0,Math.trunc(Number(review.skip_exponent)||0))+1);
+    const days=action==='reset'?0:Math.min(90,2**n);
+    return {skip_exponent:n,last_skipped:action==='reset'?null:today,next_review:new Date(Date.parse(today+'T00:00:00Z')+days*86400000).toISOString().slice(0,10)};
+  }
+  function selectIdeas(ideas, context, {limit=10,rng=Math.random,pinned=[],today=dates()[0],includeSkipped=false}={}) {
     const seen=new Set();
     const active=ideas.filter(i=>i?.id && !seen.has(i.id) && seen.add(i.id) && !['archived','completed','discarded','rejected'].includes(i.status));
     const contextTerms=new Set(terms(context));
-    const ranked=active.map(i=>{
+    const ranked=active.filter(i=>includeSkipped?!reviewEligible(i.review,today):reviewEligible(i.review,today)||pinned.includes(i.id)).map(i=>{
       const heading=terms([i.title,...(i.tags||[]),...(i.aliases||[])].join(' '));
       const body=terms(String(i.body_markdown||'').slice(0,6000));
       const matches=heading.filter(t=>contextTerms.has(t));
@@ -58,5 +66,5 @@
     if(!file.size || file.size>15*1024*1024) throw Error('画像は1枚15 MBまでです。');
     return true;
   }
-  return Object.freeze({dates,visibleCaptures,selectIdeas,validateFile,captureEdits,terms});
+  return Object.freeze({dates,visibleCaptures,selectIdeas,validateFile,captureEdits,terms,reviewEligible,nextIdeaReview});
 });

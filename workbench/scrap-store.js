@@ -79,7 +79,24 @@
     async function loadIdeas() {
       const p=await read('my-storage-note','views/ideas.json');
       if(!Array.isArray(p?.value?.ideas))throw Error('Idea一覧を読み込めませんでした。');
-      return p.value.ideas;
+      const entries=await api('my-storage-note','memory/idea-review');
+      if(entries!==null&&!Array.isArray(entries))throw Error('Idea閲覧メタデータの形式が不正です。');
+      const ids=new Set((entries||[]).map(e=>e.name));
+      return mapLimit(p.value.ideas,async idea=>{
+        if(!validId(idea.id)||!ids.has(idea.id+'.json'))return idea;
+        const record=await read('my-storage-note','memory/idea-review/'+idea.id+'.json');
+        return {...idea,review:record?.value||{}};
+      });
+    }
+    async function updateIdeaReview(id,action) {
+      if(!validId(id)||!['skip','reset'].includes(action))throw Error('Ideaの操作が不正です。');
+      const path='memory/idea-review/'+id+'.json';
+      for(let attempt=0;attempt<3;attempt++){
+        const latest=await read('my-storage-note',path);
+        const next=M.nextIdeaReview(latest?.value||{},action);
+        try{await put('my-storage-note',path,encode(JSON.stringify(next,null,2)+'\n'),latest?.sha);return next;}
+        catch(e){if(![409,422].includes(e.status)||attempt===2)throw e;}
+      }
     }
     async function recentContext(now=new Date()) {
       const ds=M.dates(now,14),inbox=inboxSource(),daily=dailySource(),warnings=[];
@@ -113,7 +130,7 @@
       if(old){if(old.content && decode(old.content)===body)return {name,path};throw Error('同じ時刻の別メモがあります。再読込して確認してください。');}
       await put(s.repo,path,encode(body));return {name,path};
     }
-    return Object.freeze({list,createCapture,updateCapture,loadIdeas,recentContext,image,saveInbox});
+    return Object.freeze({list,createCapture,updateCapture,loadIdeas,updateIdeaReview,recentContext,image,saveInbox});
   }
   return Object.freeze({createStore});
 });

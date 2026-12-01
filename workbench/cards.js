@@ -10,7 +10,7 @@
   let pins=readLocal(PIN_KEY,[]);if(!Array.isArray(pins))pins=[];
   const state={captures:[],ideas:[],selected:[],context:'',handled:false,loading:false,queue:[],uploading:false,detail:null,detailBusy:false,inboxBusy:false,inboxAttempt:null,warnings:[]};
   const imageUrls=new Map(),imageRequests=new Map();
-  let toastTimer;
+  let toastTimer;let mode='all';const pendingReviews=new Set();
   const safeText=value=>String(value??'');
   function node(tag,className,text) {const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;}
   function button(text,handler,className='') {const b=node('button',className,text);b.type='button';b.addEventListener('click',handler);return b;}
@@ -23,7 +23,18 @@
     const summary=state.context.trim()?'Ideaは最近2週間の記録から選んでいます。':'最近の記録がないため、Ideaはランダムに選んでいます。';
     setStatus('sourceStatus',[summary,...state.warnings].join('\n'),Boolean(state.warnings.length));
   }
-  function selectIdeas(){state.selected=M.selectIdeas(state.ideas,state.context,{limit:10,pinned:pins});}
+  function selectIdeas(){state.selected=M.selectIdeas(state.ideas,state.context,{limit:mode==='idea'||mode==='skipped'?state.ideas.length:10,pinned:pins,includeSkipped:mode==='skipped'});}
+  async function changeReview(idea,action){
+    if(pendingReviews.has(idea.id))return;
+    pendingReviews.add(idea.id);render();
+    try{
+      const review=await store.updateIdeaReview(idea.id,action);
+      state.ideas=state.ideas.map(i=>i.id===idea.id?{...i,review}:i);
+      if(action==='skip'&&pins.includes(idea.id)){pins=pins.filter(id=>id!==idea.id);saveLocal(PIN_KEY,pins);}
+      selectIdeas();message(action==='skip'?'次回表示：'+review.next_review:'スキップを解除しました。');
+    }catch(e){message('変更できませんでした。'+e.message);}
+    finally{pendingReviews.delete(idea.id);render();}
+  }
   async function getImage(card) {
     if(imageUrls.has(card.image_path))return imageUrls.get(card.image_path);
     if(!imageRequests.has(card.image_path))imageRequests.set(card.image_path,store.image(card).then(blob=>{
@@ -86,23 +97,31 @@
       // Pin does not reshuffle other cards.
       state.selected=state.selected.map(i=>i.id===idea.id?{...i,reason:pins.includes(i.id)?'固定':i.score?'最近の記録と関連':'ランダム'}:i);render();
     },'pin-button');pin.setAttribute('aria-pressed',String(pins.includes(idea.id)));
-    bottom.append(node('span','match-label',idea.matched?.length?idea.matched.join('・'):'思いがけない寄り道'),pin);content.append(bottom);article.append(content);return article;
+    const skipped=!M.reviewEligible(idea.review);const review=button(skipped?'解除':'スキップ',()=>changeReview(idea,skipped?'reset':'skip'),'pin-button');review.disabled=pendingReviews.has(idea.id);bottom.append(node('span','match-label',skipped?'再表示 '+idea.review.next_review:idea.matched?.length?idea.matched.join('・'):'思いがけない寄り道'),pin,review);content.append(bottom);article.append(content);return article;
   }
   function render() {
     observer?.disconnect();
-    const captures=M.visibleCaptures(state.captures,state.handled);
+    const captures=mode==='idea'||mode==='skipped'?[]:M.visibleCaptures(state.captures,state.handled);
     $('openCount').textContent=state.captures.filter(c=>!c.handled).length;
     $('unhandledTab').setAttribute('aria-pressed',String(!state.handled));$('handledTab').setAttribute('aria-pressed',String(state.handled));
     $('boardCaption').textContent=state.handled?'扱い終えたカード。いつでも手元に戻せます。':'撮ったままのスクショに、もう一度出会う。';
     const fragment=document.createDocumentFragment();
-    const ideas=state.handled?[]:[...state.selected];
+    const ideas=state.handled||mode==='image'?[]:[...state.selected];
     captures.forEach((card,index)=>{fragment.append(captureCard(card));if((index+1)%3===0 && ideas.length)fragment.append(ideaCard(ideas.shift()));});
     ideas.forEach(idea=>fragment.append(ideaCard(idea)));
     $('cardGrid').replaceChildren(fragment);
     $('emptyState').hidden=Boolean(captures.length+ideas.length)||state.loading;
     if(state.handled && !captures.length){$('emptyState').hidden=false;$('emptyState').querySelector('h2').textContent='チェック済みのカードはありません。';}
     else $('emptyState').querySelector('h2').textContent='気になったものを、ここへ。';
-    $('refreshIdeas').hidden=state.handled;
+    $('refreshIdeas').hidden=state.handled||mode==='image';
+    for(const [id,value] of [['allCards','all'],['imageCards','image'],['ideaCards','idea'],['skippedIdeas','skipped']])$(id).setAttribute('aria-pressed',String(mode===value));
+    $('unhandledTab').hidden=$('handledTab').hidden=mode==='idea'||mode==='skipped';
+    if(mode==='idea'||mode==='skipped'){
+      $('boardCaption').textContent=mode==='skipped'?'しばらく寝かせているIdea。':'可能性と、もう一度出会う。';
+      $('emptyState').querySelector('h2').textContent=mode==='skipped'?'スキップ中のIdeaはありません。':'今表示できるIdeaはありません。';
+      $('emptyState').querySelector('p').hidden=true;
+    }else $('emptyState').querySelector('p').hidden=false;
+    $('emptyAdd').hidden=mode==='idea'||mode==='skipped';
   }
   function closeDetail() {if(!state.detailBusy)$('detailDialog').close();}
   async function openDetail(item,isIdea=false) {
@@ -237,6 +256,7 @@
   $('uploadDialog').addEventListener('cancel',event=>{if(state.uploading)event.preventDefault();});
   $('closeDetail').addEventListener('click',closeDetail);
   $('detailDialog').addEventListener('cancel',event=>{if(state.detailBusy)event.preventDefault();});
+  for(const [id,value] of [['allCards','all'],['imageCards','image'],['ideaCards','idea'],['skippedIdeas','skipped']])$(id).addEventListener('click',()=>{mode=value;state.handled=false;selectIdeas();render();});
   $('unhandledTab').addEventListener('click',()=>{state.handled=false;render();});
   $('handledTab').addEventListener('click',()=>{state.handled=true;render();});
   $('refreshIdeas').addEventListener('click',async()=>{

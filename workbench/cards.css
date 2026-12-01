@@ -32,3 +32,6 @@ dialog{width:min(720px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding
   .clipboard-long { display:none; }
   .clipboard-short { display:inline; }
 }
+
+/* Idea review controls */
+.board-toolbar{flex-wrap:wrap}.idea-filter{flex-wrap:wrap}.idea-card .card-bottom{flex-wrap:wrap;gap:6px}.idea-card .pin-button{white-space:nowrap}
