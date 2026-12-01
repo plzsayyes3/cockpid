@@ -33,7 +33,7 @@
     planner: { key: null, title: 'システム手帳', type: 'planner' },
     zen: { key: '3', title: '3 / ZEN', type: 'iframe', src: ZEN_BASE },
     news: { key: '6', title: '6 / NEWS', type: 'iframe', src: 'https://plzsayyes3.github.io/My_Internet_place/' },
-    cards: { key: '4', title: '4 / CARDS', type: 'iframe', src: 'cards.html?v=20261201-idea-review1' },
+    cards: { key: '4', title: '4 / CARDS', type: 'iframe', src: 'cards.html?v=20261201-extracted2' },
     advice: { key: null, title: 'AI ADVICE', type: 'iframe', src: 'advice.html' },
     onhand: { key: '9', title: '9 / ONHAND', type: 'iframe', src: 'onhand.html' },
     thinking: { key: '0', title: '0 / THINKING', type: 'iframe', src: 'thinking.html?v=20260918-thinking1' },

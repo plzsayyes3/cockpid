@@ -10,7 +10,7 @@
   let pins=readLocal(PIN_KEY,[]);if(!Array.isArray(pins))pins=[];
   const state={captures:[],ideas:[],selected:[],context:'',handled:false,loading:false,queue:[],uploading:false,detail:null,detailBusy:false,inboxBusy:false,inboxAttempt:null,warnings:[]};
   const imageUrls=new Map(),imageRequests=new Map();
-  let toastTimer;let mode='all';const pendingReviews=new Set();
+  let toastTimer;let mode='all';let ideaLimit=30;const pendingReviews=new Set();
   const safeText=value=>String(value??'');
   function node(tag,className,text) {const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;}
   function button(text,handler,className='') {const b=node('button',className,text);b.type='button';b.addEventListener('click',handler);return b;}
@@ -21,15 +21,15 @@
   }
   function reportSources() {
     const summary=state.context.trim()?'Ideaは最近2週間の記録から選んでいます。':'最近の記録がないため、Ideaはランダムに選んでいます。';
-    setStatus('sourceStatus',[summary,...state.warnings].join('\n'),Boolean(state.warnings.length));
+    const count=state.ideas.filter(i=>i.kind==='extracted').length;const info=[summary,`正式Idea ${state.ideas.length-count}件 / 思考の種 ${count}件`,state.ideas.warning,...state.warnings].filter(Boolean);setStatus('sourceStatus',info.join('\n'),Boolean(state.warnings.length||state.ideas.warning));
   }
-  function selectIdeas(){state.selected=M.selectIdeas(state.ideas,state.context,{limit:mode==='idea'||mode==='skipped'?state.ideas.length:10,pinned:pins,includeSkipped:mode==='skipped'});}
+  function selectIdeas(){state.selected=M.selectIdeas(state.ideas,state.context,{limit:mode==='idea'?ideaLimit:mode==='skipped'?state.ideas.length:10,pinned:pins,includeSkipped:mode==='skipped'});}
   async function changeReview(idea,action){
     if(pendingReviews.has(idea.id))return;
     pendingReviews.add(idea.id);render();
     try{
       const review=await store.updateIdeaReview(idea.id,action);
-      state.ideas=state.ideas.map(i=>i.id===idea.id?{...i,review}:i);
+      const warning=state.ideas.warning;state.ideas=state.ideas.map(i=>i.id===idea.id?{...i,review}:i);state.ideas.warning=warning;
       if(action==='skip'&&pins.includes(idea.id)){pins=pins.filter(id=>id!==idea.id);saveLocal(PIN_KEY,pins);}
       selectIdeas();message(action==='skip'?'次回表示：'+review.next_review:'スキップを解除しました。');
     }catch(e){message('変更できませんでした。'+e.message);}
@@ -89,7 +89,7 @@
   }
   function ideaCard(idea) {
     const article=node('article','card idea-card'),content=node('div','card-content'),meta=node('div','card-meta');
-    meta.append(node('span','','IDEA'),node('span','',idea.reason));
+    meta.append(node('span','',idea.kind==='extracted'?'思考の種':'IDEA'),node('span','',idea.kind==='extracted'?`${idea.created||''} · ${idea.reason}`:idea.reason));
     content.append(meta,button(idea.title||'Idea',()=>openDetail(idea,true),'card-title'),node('p','card-text',plain(idea.body_markdown)));
     const bottom=node('div','card-bottom');
     const pin=button(pins.includes(idea.id)?'固定中':'固定する',()=>{
@@ -122,13 +122,14 @@
       $('emptyState').querySelector('p').hidden=true;
     }else $('emptyState').querySelector('p').hidden=false;
     $('emptyAdd').hidden=mode==='idea'||mode==='skipped';
+    $('moreIdeas').hidden=mode!=='idea'||state.selected.length<ideaLimit||state.selected.length>=state.ideas.length;
   }
   function closeDetail() {if(!state.detailBusy)$('detailDialog').close();}
   async function openDetail(item,isIdea=false) {
     state.detail=item;
     const body=$('detailBody'),actions=$('detailActions');body.replaceChildren();actions.replaceChildren();setStatus('detailStatus','');
     $('detailHeading').textContent=isIdea?item.title:'画像メモ';
-    if(isIdea){body.append(node('p','match-label',item.reason),node('div','detail-prose',item.body_markdown||item.title));actions.append(button('閉じる',closeDetail));}
+    if(isIdea){body.append(node('p','match-label',item.reason),node('div','detail-prose',item.body_markdown||item.title));if(item.kind==='extracted'){body.append(node('h3','','元の記録（抽出時の抜粋）'),node('div','detail-prose',item.evidence||'抜粋なし'),node('p','match-label',[item.source_repository,item.source_path,item.extraction_path].filter(Boolean).join(' / ')));}actions.append(button('閉じる',closeDetail));}
     else {
       body.append(imageElement(item,true));
       const fields=node('div','detail-fields'),titleLabel=node('label','','タイトル'),memoLabel=node('label','','自分のメモ');
@@ -257,6 +258,7 @@
   $('closeDetail').addEventListener('click',closeDetail);
   $('detailDialog').addEventListener('cancel',event=>{if(state.detailBusy)event.preventDefault();});
   for(const [id,value] of [['allCards','all'],['imageCards','image'],['ideaCards','idea'],['skippedIdeas','skipped']])$(id).addEventListener('click',()=>{mode=value;state.handled=false;selectIdeas();render();});
+  $('moreIdeas').addEventListener('click',()=>{ideaLimit+=30;selectIdeas();render();});
   $('unhandledTab').addEventListener('click',()=>{state.handled=false;render();});
   $('handledTab').addEventListener('click',()=>{state.handled=true;render();});
   $('refreshIdeas').addEventListener('click',async()=>{

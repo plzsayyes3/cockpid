@@ -79,14 +79,30 @@
     async function loadIdeas() {
       const p=await read('my-storage-note','views/ideas.json');
       if(!Array.isArray(p?.value?.ideas))throw Error('Idea一覧を読み込めませんでした。');
+      const canonical=p.value.ideas.map(i=>({...i,kind:'canonical'}));
+      let extracted=[],warning='';
+      try{
+        const manifest=await read('my-storage-note','views/extracted-ideas.json');
+        if(!Array.isArray(manifest?.value?.chunks))throw Error('抽出Ideaビューはまだ生成されていません。');
+        const chunks=manifest.value.chunks;
+        if(chunks.some(name=>!/^extracted-ideas-\d{4}\.json$/.test(name)))throw Error('抽出Ideaビューの形式が不正です。');
+        extracted=(await mapLimit(chunks,async name=>{
+          const chunk=await read('my-storage-note','views/'+name);
+          if(!Array.isArray(chunk?.value?.ideas))throw Error('抽出Ideaの一部を取得できません。');
+          return chunk.value.ideas;
+        })).flat();
+        if(extracted.length!==manifest.value.count)throw Error('抽出Ideaの件数が一致しません。');
+        if(manifest.value.errors?.length)warning='抽出元の一部に読み込みエラーがあります。';
+      }catch(e){extracted=[];warning=e.message;}
       const entries=await api('my-storage-note','memory/idea-review');
       if(entries!==null&&!Array.isArray(entries))throw Error('Idea閲覧メタデータの形式が不正です。');
       const ids=new Set((entries||[]).map(e=>e.name));
-      return mapLimit(p.value.ideas,async idea=>{
+      const result=await mapLimit([...canonical,...extracted],async idea=>{
         if(!validId(idea.id)||!ids.has(idea.id+'.json'))return idea;
         const record=await read('my-storage-note','memory/idea-review/'+idea.id+'.json');
         return {...idea,review:record?.value||{}};
       });
+      result.warning=warning;return result;
     }
     async function updateIdeaReview(id,action) {
       if(!validId(id)||!['skip','reset'].includes(action))throw Error('Ideaの操作が不正です。');
