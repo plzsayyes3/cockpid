@@ -251,14 +251,16 @@
       svg.setAttribute('width', w);
       svg.setAttribute('height', hv);
 
-      const railW = 27, dateW = 40, allDayW = 40;
+      const compactWidth = w < 480;
+      const railW = compactWidth ? 18 : 27, dateW = compactWidth ? 38 : 48, allDayW = compactWidth ? 32 : 48;
       const timeLeft = railW + dateW + allDayW;
-      const right = 7;
+      const right = 8;
       const timeW = Math.max(90, w - timeLeft - right);
       const dayLeft = railW + dateW + 8;
       const dayMainW = w - dayLeft - 8;
       const dayHeader = 40;
       const out = [`<rect width="${w}" height="${hv}" fill="#faf9f5"/>`];
+      const clipLabel = (id, x, y, width, height, label) => `<defs><clipPath id="${id}"><rect x="${x}" y="${y}" width="${Math.max(0,width)}" height="${Math.max(0,height)}"/></clipPath></defs><g clip-path="url(#${id})">${label}</g>`;
 
       for (let i = first; i <= last; i += 1) {
         const day = days[i];
@@ -277,9 +279,11 @@
         const dateFrom = { x:railW+7, y:base + Math.min(u*.55,16) };
         const dateTo = { x:railW+7, y:base+17 };
         const dp = pointLerp(dateFrom, dateTo, p);
+        const isAnchor = day.key === dateKey(anchor);
+        if (isAnchor) out.push(`<rect x="${railW}" y="${base+1}" width="${Math.max(0,w-railW)}" height="${Math.max(0,u-1)}" fill="#b8665d" opacity=".055"/>`);
         const dateColor = day.key === dateKey(anchor) ? '#b8665d' : (dow === 0 ? '#c8736c' : dow === 6 ? '#527aa1' : '#292924');
         const dateAlpha = clamp(lerp(smooth(.08,.25,z),1,p),0,1);
-        out.push(`<text x="${dp.x}" y="${dp.y}" fill="${dateColor}" opacity="${dateAlpha}" font-size="${lerp(lerp(8,15,smooth(.18,.62,z)),17,p)}" font-family="-apple-system,sans-serif">${day.parts.day}</text>`);
+        out.push(`<text x="${dp.x}" y="${dp.y}" fill="${dateColor}" opacity="${dateAlpha}" font-weight="${isAnchor ? 700 : 500}" font-size="${lerp(lerp(8,15,smooth(.18,.62,z)),18,p)}" font-family="-apple-system,sans-serif">${day.parts.day}</text>`);
 
         const weekdays = ['日','月','火','水','木','金','土'];
         out.push(`<text x="${railW+30}" y="${lerp(base+15,base+16,p)}" fill="#77736b" opacity="${smooth(.55,.90,z)}" font-size="7" font-family="-apple-system,sans-serif">(${weekdays[dow]})</text>`);
@@ -319,18 +323,19 @@
           }
         }
 
-        for (let hour = 0; hour <= 24; hour += 3) {
+        const hourStep = p > .85 ? 1 : (timeW < 360 ? 6 : 3);
+        for (let hour = 0; hour <= 24; hour += hourStep) {
           const xN = timeLeft + timeW * (hour / 24);
           const n1 = { x:xN, y:base }, n2 = { x:xN, y:base+u };
           const yD = base + dayHeader + (u-dayHeader) * (hour/24);
           const d1 = { x:dateW, y:yD }, d2 = { x:w, y:yD };
           const l1 = pointLerp(n1,d1,p), l2 = pointLerp(n2,d2,p);
-          out.push(`<line x1="${l1.x}" y1="${l1.y}" x2="${l2.x}" y2="${l2.y}" stroke="rgba(52,50,45,.11)" stroke-width="1"/>`);
+          out.push(`<line x1="${l1.x}" y1="${l1.y}" x2="${l2.x}" y2="${l2.y}" stroke="rgba(52,50,45,${hour % 3 === 0 ? .16 : .07})" stroke-width="1"/>`);
           if (hour < 24) {
             const tlFrom = { x:xN+2, y:base+9 };
             const tlTo = { x:dayLeft-7, y:yD+8 };
             const tp = pointLerp(tlFrom,tlTo,p);
-            out.push(`<text x="${tp.x}" y="${tp.y}" fill="#77736b" opacity="${lerp(smooth(.32,.58,z),1,p)}" font-size="7" text-anchor="${p>.55?'end':'start'}" font-family="ui-monospace,monospace">${pad(hour)}:00</text>`);
+            out.push(`<text x="${tp.x}" y="${tp.y}" fill="#77736b" opacity="${lerp(smooth(.32,.58,z),1,p)}" font-size="${lerp(8,10,p)}" text-anchor="${p>.55?'end':'start'}" font-family="ui-monospace,monospace">${pad(hour)}:00</text>`);
           }
         }
 
@@ -370,10 +375,14 @@
           out.push(`<rect x="${rr.x}" y="${rr.y}" width="${rr.w}" height="${rr.h}" rx="${rr.r}" fill="${item.color}" opacity="${opacity}"/>`);
           if (p > .18) out.push(`<rect x="${rr.x}" y="${rr.y}" width="${lerp(0,3,p)}" height="${rr.h}" rx="1.5" fill="${item.color}" opacity="${p}"/>`);
 
-          const labelFrom = { x:nonDay.x+3, y:nonDay.y+Math.min(nonDay.h-1,8) };
-          const labelTo = { x:dayRect.x+7, y:dayRect.y+11 };
+          const labelFrom = { x:nonDay.x+3, y:nonDay.y+Math.min(nonDay.h-1,10) };
+          const labelTo = { x:dayRect.x+7, y:dayRect.y+13 };
           const lp = pointLerp(labelFrom,labelTo,p);
-          if (rr.w > 25 && rr.h > 4) out.push(`<text x="${lp.x}" y="${lp.y}" fill="#292924" opacity="${clamp(lerp(smooth(.34,.58,z),1,p),0,1)}" font-size="${lerp(6.4,8,p)}" font-family="-apple-system,sans-serif">${esc(item.title)}</text>`);
+          const fontSize = lerp(9,12,p);
+          if (rr.w > 25 && rr.h >= fontSize + 1) {
+            const label = `<text x="${lp.x}" y="${lp.y}" fill="#292924" opacity="${clamp(lerp(smooth(.34,.58,z),1,p),0,1)}" font-size="${fontSize}" font-weight="500" font-family="-apple-system,sans-serif">${esc(item.title)}</text>`;
+            out.push(clipLabel(`tl2-event-${i}-${j}`,rr.x+2,rr.y,rr.w-4,rr.h,label));
+          }
         });
       }
 
