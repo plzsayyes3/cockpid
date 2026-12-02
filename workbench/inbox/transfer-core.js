@@ -214,3 +214,36 @@ export async function transfer(store,entry,report=()=>{}) {
   }
   return result;
 }
+
+
+// Text-only batches operate on one immutable commit. Never force-update the branch.
+export function batchEligible(x){return !!x.md&&!(x.images||[]).length&&!(x.other||[]).length;}
+export async function transferTextBatch(store,entries,report=()=>{}){
+  if(!entries.length||entries.length>10||entries.some(x=>!batchEligible(x)||!parse(x.name)))throw Error("不正な一括転送");
+  const base=await store.snapshot(), changes=[], results=[], dailyFiles=new Map();
+  const inbox=store.inbox, daily=store.daily;
+  for(const x of entries){
+    report("一括確認: "+x.name);
+    const p=parse(x.name), source=inbox+"/"+x.md, archive=inbox+"/archive/"+x.md, target=daily+"/"+p.date+".md";
+    const src=await store.readAt(source,base.sha);
+    if(!src){results.push({entry:x,skip:true});continue;}
+    // Any links or references are conservatively routed to the established path.
+    if(/\[|\]\]|handwriting|\.(?:png|jpe?g|gif|webp|heic|pkdrawing|json)\b/i.test(src.text)){results.push({entry:x,skip:true});continue;}
+    const old=await store.readAt(archive,base.sha);
+    if(old&&old.sha!==src.sha){results.push({entry:x,skip:true});continue;}
+    if(!dailyFiles.has(target)){
+      const d=await store.readAt(target,base.sha);
+      dailyFiles.set(target,{text:d?.text??"#### ショートメモ\n",dirty:false});
+    }
+    const d=dailyFiles.get(target);
+    let next;
+    try{next=plan(d.text,p.time,src.text);}catch(e){results.push({entry:x,skip:true});continue;}
+    if(next.state==="new"){d.text=next.text;d.dirty=true;}
+    if(!old)changes.push({path:archive,mode:"100644",type:"blob",sha:src.sha});
+    changes.push({path:source,mode:"100644",type:"blob",sha:null});
+    results.push({entry:x,skip:false,body:next.state==="new"?"転送済み":"既存・一致"});
+  }
+  for(const [path,d] of dailyFiles)if(d.dirty)changes.push({path,mode:"100644",type:"blob",content:d.text});
+  if(changes.length){report("一括コミット");await store.commitBatch(base,changes);}
+  return results;
+}
