@@ -68,6 +68,26 @@
     return `${pad(Math.floor(value / 60))}:${pad(value % 60)}`;
   }
 
+  // Match the native Timeline's earliest-free-lane layout. Adjacent events
+  // can reuse a lane; only events that overlap in time need separate lanes.
+  function assignEventLanes(items) {
+    const laneEnds = [];
+    return items
+      .map((item, order) => {
+        const start = clamp(item.start, 0, 1439);
+        const end = clamp(Math.max(start + 1, Number.isFinite(item.end) ? item.end : start + 45), 1, 1440);
+        return { item, order, start, end };
+      })
+      .sort((a, b) => a.start - b.start || a.order - b.order)
+      .map((entry) => {
+        let lane = laneEnds.findIndex((end) => end <= entry.start);
+        if (lane < 0) lane = laneEnds.length;
+        laneEnds[lane] = entry.end;
+        return { ...entry, lane };
+      })
+      .map((entry) => ({ ...entry, laneCount: Math.max(1, laneEnds.length) }));
+  }
+
   const STOPS = [
     { z: 0.00, days: 365 },
     { z: 0.17, days: 30 },
@@ -269,7 +289,7 @@
         const base = i * u - scroll;
         if (base > hv || base + u < 0) continue;
 
-        const timed = day.items.filter((item) => Number.isFinite(item.start)).sort((a,b) => a.start - b.start || a.end - b.end);
+        const timed = assignEventLanes(day.items.filter((item) => Number.isFinite(item.start)));
         const anytime = day.items.filter((item) => !Number.isFinite(item.start));
         const monthStart = day.parts.day === 1;
         const rowAlpha = lerp(.11, .18, p) + .04 * sizeP;
@@ -356,20 +376,19 @@
 
         const eventH = Math.max(1.4, Math.min(12,u*.18));
         const gap = Math.max(.6, Math.min(1.2,eventH*.12));
-        const contentH = Math.max(1,timed.length)*eventH + Math.max(0,timed.length-1)*gap;
-        const cols = Math.min(3, Math.max(1,timed.length));
-        const dayColW = (dayMainW-6)/cols;
+        const laneCount = timed[0]?.laneCount || 1;
+        const contentH = laneCount*eventH + Math.max(0,laneCount-1)*gap;
+        const dayColW = Math.max(1, (dayMainW-6)/laneCount);
 
-        timed.forEach((item,j) => {
+        timed.forEach(({ item, lane },j) => {
           const xN = timeLeft + timeW * (item.start/1440);
           const wN = Math.max(2, timeW * ((item.end-item.start)/1440));
-          const yN = base + Math.max(1,(u-contentH)/2) + j*(eventH+gap);
+          const yN = base + Math.max(1,(u-contentH)/2) + lane*(eventH+gap);
           const nonDay = { x:xN, y:yN, w:wN, h:eventH, r:Math.min(2,eventH/2) };
 
           const sy = base + dayHeader + (item.start/1440)*(u-dayHeader);
           const ey = base + dayHeader + (item.end/1440)*(u-dayHeader);
-          const col = j%cols;
-          const dayRect = { x:dayLeft+col*dayColW, y:sy, w:dayColW-4, h:Math.max(9,ey-sy), r:2 };
+          const dayRect = { x:dayLeft+lane*dayColW, y:sy, w:Math.max(1,dayColW-4), h:Math.max(9,ey-sy), r:2 };
           const rr = rectLerp(nonDay,dayRect,p);
           const opacity = (item.checked ? .35 : 1) * lerp(.94,.32,p);
           out.push(`<rect x="${rr.x}" y="${rr.y}" width="${rr.w}" height="${rr.h}" rx="${rr.r}" fill="${item.color}" opacity="${opacity}"/>`);
@@ -379,7 +398,12 @@
           const labelTo = { x:dayRect.x+7, y:dayRect.y+13 };
           const lp = pointLerp(labelFrom,labelTo,p);
           const fontSize = lerp(9,12,p);
-          if (rr.w > 25 && rr.h >= fontSize + 1) {
+          // At overview scales, bars encode duration and color. Titles appear
+          // only once the card has enough room to remain legible, like native.
+          const labelReadable = p > .72
+            ? rr.w >= 42 && rr.h >= 22
+            : rr.w >= 46 && rr.h >= fontSize + 3;
+          if (labelReadable) {
             const label = `<text x="${lp.x}" y="${lp.y}" fill="#292924" opacity="${clamp(lerp(smooth(.34,.58,z),1,p),0,1)}" font-size="${fontSize}" font-weight="500" font-family="-apple-system,sans-serif">${esc(item.title)}</text>`;
             out.push(clipLabel(`tl2-event-${i}-${j}`,rr.x+2,rr.y,rr.w-4,rr.h,label));
           }
