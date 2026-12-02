@@ -219,7 +219,7 @@ export async function transfer(store,entry,report=()=>{}) {
 // Text-only batches operate on one immutable commit. Never force-update the branch.
 export function batchEligible(x){return !!x.md&&!(x.images||[]).length&&!(x.other||[]).length;}
 export async function transferTextBatch(store,entries,report=()=>{}){
-  if(!entries.length||entries.length>10||entries.some(x=>!batchEligible(x)||!parse(x.name)))throw Error("不正な一括転送");
+  if(!entries.length||entries.length>10||new Set(entries.map(x=>x.name)).size!==entries.length||entries.some(x=>!batchEligible(x)||!parse(x.name)||x.md!==x.name))throw Error("不正な一括転送");
   const base=await store.snapshot(), changes=[], results=[], dailyFiles=new Map();
   const inbox=store.inbox, daily=store.daily;
   const current=new Map(group(await store.listAt(base.sha)).map(x=>[x.name,x]));
