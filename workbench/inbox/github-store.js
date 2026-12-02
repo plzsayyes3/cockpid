@@ -18,13 +18,13 @@ export function createStore(token, sources=()=>globalThis.COCKPID_SOURCES) {
     if(overlaps(inbox.dir,daily.dir)||overlaps(inbox.dir,images.dir))throw Error("Inboxと転送先は別フォルダを指定してください");
     return config;
   }
-  async function request(path,method="GET",body,accept="application/vnd.github+json",raw=false){
+  async function request(path,method="GET",body,accept="application/vnd.github+json",raw=false,git=false,ref="main"){
     const c=config||configure();
-    const root="https://api.github.com/repos/plzsayyes3/"+encodeURIComponent(c.daily.repo)+"/contents/";
+    const root="https://api.github.com/repos/plzsayyes3/"+encodeURIComponent(c.daily.repo)+(git?"/git/":"/contents/");
     guard();
     if(method!=="GET"){await sleep(Math.max(0,1100-(Date.now()-lastWrite)));guard();lastWrite=Date.now();}
     calls++;
-    const res=await fetch(root+path.split("/").map(encodeURIComponent).join("/")+(method==="GET"?"?ref=main":""),{method,cache:"no-store",headers:{Authorization:"Bearer "+token(),Accept:accept,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(30000)});
+    const res=await fetch(root+path.split("/").map(encodeURIComponent).join("/")+(method==="GET"&&!git?"?ref="+encodeURIComponent(ref):""),{method,cache:"no-store",headers:{Authorization:"Bearer "+token(),Accept:accept,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(30000)});
     const left=res.headers.get('x-ratelimit-remaining'), until=res.headers.get('x-ratelimit-reset');
     if(left!==null)remaining=Number(left);
     if(until!==null)reset=Number(until)*1000;
@@ -42,6 +42,9 @@ export function createStore(token, sources=()=>globalThis.COCKPID_SOURCES) {
     if(!res.ok)throw Error(method+" "+path+" HTTP "+res.status);
     return raw?res.arrayBuffer():res.json();
   }
+  async function snapshot(){const head=await request("ref/heads/main","GET",undefined,undefined,false,true);const sha=head.object.sha;const commit=await request("commits/"+sha,"GET",undefined,undefined,false,true);return {sha,tree:commit.tree.sha};}
+  async function readAt(p,ref){const r=await request(p,"GET",undefined,undefined,false,false,ref);if(!r)return null;if(r.type!=="file"||r.encoding!=="base64"||typeof r.content!=="string")throw Error("一括処理対象外: "+p);return {sha:r.sha,text:decode(r.content)};}
+  async function commitBatch(base,entries){const tree=await request("trees","POST",{base_tree:base.tree,tree:entries},"application/vnd.github+json",false,true);const commit=await request("commits","POST",{message:"inbox manager: atomic text transfer",tree:tree.sha,parents:[base.sha]},"application/vnd.github+json",false,true);await request("refs/heads/main","PATCH",{sha:commit.sha,force:false},"application/vnd.github+json",false,true);return commit.sha;}
   async function readMeta(p){const r=await request(p,'GET',undefined,'application/vnd.github.object+json');if(!r)return null;if(!r.sha||r.type!=='file')throw Error('ファイル情報を取得できません: '+p);return {sha:r.sha};}
   async function readBinary(p){
     const r=await request(p);if(!r)return null;
@@ -58,5 +61,5 @@ export function createStore(token, sources=()=>globalThis.COCKPID_SOURCES) {
     return {sha:r.sha,content:btoa(binary)};
   }
   const writeBinary=(p,content,sha)=>request(p,"PUT",{message:"inbox manager: "+p,branch:"main",content,...(sha?{sha}:{})});
-  return {configure,stats,begin,guard,get inbox(){return (config||configure()).inbox.dir},get daily(){return (config||configure()).daily.dir},get images(){return (config||configure()).images.dir},list:async()=>{const c=config||configure();const rows=await request(c.inbox.dir);if(!Array.isArray(rows))throw Error("Inbox一覧を取得できません");if(rows.length>=1000)throw Error("Inbox一覧上限に達しました");return rows.filter(x=>x.type==="file").map(x=>x.name);},readMeta,readBinary,writeBinary,read:async p=>{const r=await readBinary(p);return r?{sha:r.sha,text:decode(r.content)}:null;},write:(p,text,sha)=>writeBinary(p,encode(text),sha),remove:(p,sha)=>request(p,"DELETE",{message:"inbox manager: archive "+p,branch:"main",sha})};
+  return {configure,stats,begin,guard,snapshot,readAt,commitBatch,get inbox(){return (config||configure()).inbox.dir},get daily(){return (config||configure()).daily.dir},get images(){return (config||configure()).images.dir},list:async()=>{const c=config||configure();const rows=await request(c.inbox.dir);if(!Array.isArray(rows))throw Error("Inbox一覧を取得できません");if(rows.length>=1000)throw Error("Inbox一覧上限に達しました");return rows.filter(x=>x.type==="file").map(x=>x.name);},readMeta,readBinary,writeBinary,read:async p=>{const r=await readBinary(p);return r?{sha:r.sha,text:decode(r.content)}:null;},write:(p,text,sha)=>writeBinary(p,encode(text),sha),remove:(p,sha)=>request(p,"DELETE",{message:"inbox manager: archive "+p,branch:"main",sha})};
 }
