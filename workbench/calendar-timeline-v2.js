@@ -5,6 +5,19 @@
   const DAY_MS = 86400000;
   let activeAbort = null;
   let savedScale = 62;
+  const homeEmbed = window.parent !== window && location.origin !== 'null' &&
+    new URLSearchParams(location.search).get('embed') === 'timeline2';
+  const scaleKey = 'cockpid.workbench.timeline2-scale.v1';
+  if (homeEmbed) {
+    try {
+      const raw = localStorage.getItem(scaleKey);
+      const value = Number(raw);
+      if (raw !== null && Number.isInteger(value) && value >= 0 && value <= 100) savedScale = value;
+    } catch (_) {}
+  }
+  const publishScale = () => {
+    if (homeEmbed) window.parent.postMessage({type:'cockpid.timeline2.scale',scale:savedScale}, location.origin);
+  };
 
   const pad = (n) => String(n).padStart(2, '0');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -251,7 +264,13 @@
     }
 
     function updateScale(z) {
-      savedScale = Math.round(z * 100);
+      const next = Math.round(z * 100);
+      const changed = next !== savedScale;
+      savedScale = next;
+      if (homeEmbed && changed) {
+        try { localStorage.setItem(scaleKey, String(savedScale)); } catch (_) {}
+        publishScale();
+      }
       scaleNode.textContent = `SCALE ${savedScale}`;
       onScale?.({ scale: savedScale, mode: modeFor(z), range: rangeFor(z) });
     }
@@ -436,6 +455,32 @@
         draw(visualZoom);
       });
     }
+    function applyZoom(z, anchorIndex, anchorY) {
+      visualZoom = targetZoom = clamp(z, 0, 1);
+      setSurfaceHeight(visualZoom);
+      viewport.scrollTop = clamp(anchorIndex * unitHeightFor(visualZoom) - anchorY, 0,
+        Math.max(0, surface.offsetHeight - viewport.clientHeight));
+      scheduleDraw();
+    }
+    if (homeEmbed) {
+      window.addEventListener('message', event => {
+        if (event.origin !== location.origin || event.source !== window.parent) return;
+        const data = event.data;
+        if (data?.type === 'cockpid.timeline2.requestScale') { publishScale(); return; }
+        if (data?.type !== 'cockpid.timeline2.setScale' || !Number.isInteger(data.scale) ||
+            data.scale < 0 || data.scale > 100) return;
+        const ay = viewport.clientHeight / 2;
+        const u = unitHeightFor(visualZoom);
+        if (!(u > 0)) return;
+        const anchorIndex = (viewport.scrollTop + ay) / u;
+        pinch = null;
+        setCenter(0,false);
+        applyZoom(data.scale / 100, anchorIndex, ay);
+        zoom = targetZoom;
+        updateScale(zoom);
+        publishScale();
+      }, { signal });
+    }
     function startPinch(event) {
       const ay = centerY(event.touches[0], event.touches[1]);
       const u = unitHeightFor(zoom);
@@ -452,11 +497,8 @@
     function updatePinch(event) {
       const ay = centerY(event.touches[0], event.touches[1]);
       const ratio = distance(event.touches[0], event.touches[1]) / pinch.startDist;
-      targetZoom = clamp(pinch.startZoom + Math.log(ratio)*PINCH_GAIN,0,1);
-      visualZoom = targetZoom;
-      const u = unitHeightFor(visualZoom);
-      setSurfaceHeight(visualZoom);
-      viewport.scrollTop = clamp(pinch.anchorIndex*u-ay,0,Math.max(0,surface.offsetHeight-viewport.clientHeight));
+      if (!(ratio > 0)) return;
+      applyZoom(pinch.startZoom + Math.log(ratio)*PINCH_GAIN, pinch.anchorIndex, ay);
       pinch.anchorY = ay;
       setCenter(ay,true);
       scheduleDraw();
@@ -485,11 +527,7 @@
       if (pinch && event.touches.length < 2) finishPinch();
     }, { passive:true, signal });
     viewport.addEventListener('touchcancel', () => {
-      pinch = null;
-      targetZoom = zoom;
-      visualZoom = zoom;
-      setCenter(0,false);
-      draw(zoom);
+      finishPinch();
     }, { passive:true, signal });
     viewport.addEventListener('scroll', () => {
       if (!pinch) scheduleDraw();
@@ -506,6 +544,7 @@
       const anchorIndex = days.findIndex((day) => day.key === dateKey(anchor));
       viewport.scrollTop = Math.max(0, anchorIndex*unitHeightFor(zoom)-viewport.clientHeight*.30);
       draw(zoom);
+      publishScale();
     });
   }
 
