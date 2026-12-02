@@ -467,6 +467,21 @@
         if (event.origin !== location.origin || event.source !== window.parent) return;
         const data = event.data;
         if (data?.type === 'cockpid.timeline2.requestScale') { publishScale(); return; }
+        if (data?.type === 'cockpid.timeline2.goToday') {
+          const key = new Intl.DateTimeFormat('en-CA', {
+            timeZone:'Asia/Tokyo', year:'numeric', month:'2-digit', day:'2-digit'
+          }).formatToParts(new Date());
+          const part = type => key.find(p => p.type === type)?.value;
+          const today = dateKey({year:Number(part('year')),month:Number(part('month')),day:Number(part('day'))});
+          const index = days.findIndex(day => day.key === today);
+          if (index < 0) return;
+          finishPinch();
+          const u = unitHeightFor(visualZoom);
+          viewport.scrollTop = clamp(index * u - viewport.clientHeight * .30, 0,
+            Math.max(0, surface.offsetHeight - viewport.clientHeight));
+          scheduleDraw();
+          return;
+        }
         if (data?.type !== 'cockpid.timeline2.setScale' || !Number.isInteger(data.scale) ||
             data.scale < 0 || data.scale > 100) return;
         const ay = viewport.clientHeight / 2;
