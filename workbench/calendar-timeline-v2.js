@@ -379,7 +379,7 @@
           const labelTo = { x:dayRect.x+7, y:dayRect.y+13 };
           const lp = pointLerp(labelFrom,labelTo,p);
           const fontSize = lerp(9,12,p);
-          if (rr.w > 25 && rr.h >= fontSize + 2) {
+          if (rr.w > 25 && rr.h >= fontSize + 1) {
             const label = `<text x="${lp.x}" y="${lp.y}" fill="#292924" opacity="${clamp(lerp(smooth(.34,.58,z),1,p),0,1)}" font-size="${fontSize}" font-weight="500" font-family="-apple-system,sans-serif">${esc(item.title)}</text>`;
             out.push(clipLabel(`tl2-event-${i}-${j}`,rr.x+2,rr.y,rr.w-4,rr.h,label));
           }
