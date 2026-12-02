@@ -371,8 +371,23 @@
           const rr = rectLerp(from,to,p);
           const opacity = item.checked ? .35 : .92;
           out.push(`<rect x="${rr.x}" y="${rr.y}" width="${rr.w}" height="${rr.h}" rx="${rr.r}" fill="${item.color}" opacity="${opacity}"/>`);
-          if (rr.h > 9) out.push(`<text x="${rr.x+3}" y="${rr.y+rr.h-3}" fill="#292924" opacity="${smooth(.68,.90,z)}" font-size="7" font-family="-apple-system,sans-serif">${esc(item.title)}</text>`);
+          if (rr.w >= 48 && rr.h >= 12) {
+            const label = `<text x="${rr.x+4}" y="${rr.y+rr.h-3}" fill="#292924" opacity="${smooth(.68,.90,z)}" font-size="7" font-family="-apple-system,sans-serif">${esc(item.title)}</text>`;
+            out.push(clipLabel(`tl2-any-${i}-${j}`,rr.x+2,rr.y,rr.w-4,rr.h,label));
+          }
         });
+        if (anytime.length > 2) {
+          const hiddenCount = anytime.length - 2;
+          const from = { x:railW+dateW+3, y:base+Math.max(0,Math.min(u-3,u*.18+14)), w:allDayW-6, h:Math.max(2,Math.min(12,u*.12)), r:2 };
+          const to = { x:dayLeft+34, y:base+34, w:76, h:13, r:3 };
+          const rr = rectLerp(from,to,p);
+          out.push(`<rect x="${rr.x}" y="${rr.y}" width="${rr.w}" height="${rr.h}" rx="${rr.r}" fill="rgba(52,50,45,.10)"/>`);
+          const countLabel = p > .72 ? `ほか${hiddenCount}件` : `+${hiddenCount}`;
+          if (rr.w >= (p > .72 ? 40 : 18) && rr.h >= (p > .72 ? 9 : 8)) {
+            const label = `<text x="${rr.x+4}" y="${rr.y+rr.h-3}" fill="#555249" font-size="7" font-weight="600" font-family="-apple-system,sans-serif">${countLabel}</text>`;
+            out.push(clipLabel(`tl2-any-more-${i}`,rr.x+1,rr.y,rr.w-2,rr.h,label));
+          }
+        }
 
         const eventH = Math.max(1.4, Math.min(12,u*.18));
         const gap = Math.max(.6, Math.min(1.2,eventH*.12));
