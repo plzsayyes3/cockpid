@@ -42,6 +42,7 @@ export function createStore(token, sources=()=>globalThis.COCKPID_SOURCES) {
     if(!res.ok)throw Error(method+" "+path+" HTTP "+res.status);
     return raw?res.arrayBuffer():res.json();
   }
+  async function readMeta(p){const r=await request(p,'GET',undefined,'application/vnd.github.object+json');if(!r)return null;if(!r.sha||r.type!=='file')throw Error('ファイル情報を取得できません: '+p);return {sha:r.sha};}
   async function readBinary(p){
     const r=await request(p);if(!r)return null;
     if(!r.sha||r.type!=="file")throw Error("ファイル情報を取得できません: "+p);
@@ -57,5 +58,5 @@ export function createStore(token, sources=()=>globalThis.COCKPID_SOURCES) {
     return {sha:r.sha,content:btoa(binary)};
   }
   const writeBinary=(p,content,sha)=>request(p,"PUT",{message:"inbox manager: "+p,branch:"main",content,...(sha?{sha}:{})});
-  return {configure,stats,begin,guard,get inbox(){return (config||configure()).inbox.dir},get daily(){return (config||configure()).daily.dir},get images(){return (config||configure()).images.dir},list:async()=>{const c=config||configure();const rows=await request(c.inbox.dir);if(!Array.isArray(rows))throw Error("Inbox一覧を取得できません");if(rows.length>=1000)throw Error("Inbox一覧上限に達しました");return rows.filter(x=>x.type==="file").map(x=>x.name);},readBinary,writeBinary,read:async p=>{const r=await readBinary(p);return r?{sha:r.sha,text:decode(r.content)}:null;},write:(p,text,sha)=>writeBinary(p,encode(text),sha),remove:(p,sha)=>request(p,"DELETE",{message:"inbox manager: archive "+p,branch:"main",sha})};
+  return {configure,stats,begin,guard,get inbox(){return (config||configure()).inbox.dir},get daily(){return (config||configure()).daily.dir},get images(){return (config||configure()).images.dir},list:async()=>{const c=config||configure();const rows=await request(c.inbox.dir);if(!Array.isArray(rows))throw Error("Inbox一覧を取得できません");if(rows.length>=1000)throw Error("Inbox一覧上限に達しました");return rows.filter(x=>x.type==="file").map(x=>x.name);},readMeta,readBinary,writeBinary,read:async p=>{const r=await readBinary(p);return r?{sha:r.sha,text:decode(r.content)}:null;},write:(p,text,sha)=>writeBinary(p,encode(text),sha),remove:(p,sha)=>request(p,"DELETE",{message:"inbox manager: archive "+p,branch:"main",sha})};
 }
