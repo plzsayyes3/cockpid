@@ -12,7 +12,7 @@
     try {
       const raw = localStorage.getItem(scaleKey);
       const value = Number(raw);
-      if (raw !== null && Number.isInteger(value) && value >= 0 && value <= 100) savedScale = value;
+      if (raw !== null && Number.isFinite(value) && value >= 0 && value <= 100) savedScale = value;
     } catch (_) {}
   }
   const publishScale = () => {
@@ -264,7 +264,7 @@
     }
 
     function updateScale(z) {
-      const next = Math.round(z * 100);
+      const next = Math.round(z * 1000) / 10;
       const changed = next !== savedScale;
       savedScale = next;
       if (homeEmbed && changed) {
@@ -482,7 +482,7 @@
           scheduleDraw();
           return;
         }
-        if (data?.type !== 'cockpid.timeline2.setScale' || !Number.isInteger(data.scale) ||
+        if (data?.type !== 'cockpid.timeline2.setScale' || !Number.isFinite(data.scale) ||
             data.scale < 0 || data.scale > 100) return;
         const ay = viewport.clientHeight / 2;
         const u = unitHeightFor(visualZoom);
