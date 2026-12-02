@@ -39,13 +39,13 @@ export function createStore(token, sources=()=>globalThis.COCKPID_SOURCES) {
       }
     }
     if(res.status===404&&method==="GET")return null;
-    if(!res.ok)throw Error(method+" "+path+" HTTP "+res.status);
+    if(!res.ok){const detail=await res.json().catch(()=>({}));const msg=String(detail.message||"");if(res.status===422&&/spam|abuse|rate.limit/i.test(msg)){blockedUntil=Math.max(blockedUntil,Date.now()+60000);guard();}throw Object.assign(Error(method+" "+path+" HTTP "+res.status+(msg?" / "+msg:"")),{status:res.status});}
     return raw?res.arrayBuffer():res.json();
   }
   async function snapshot(){const head=await request("ref/heads/main","GET",undefined,undefined,false,true);const sha=head.object.sha;const commit=await request("commits/"+sha,"GET",undefined,undefined,false,true);return {sha,tree:commit.tree.sha};}
   async function listAt(ref){const rows=await request((config||configure()).inbox.dir,"GET",undefined,undefined,false,false,ref);if(!Array.isArray(rows)||rows.length>=1000)throw Error("一括処理: Inbox一覧を確認できません");return rows.filter(x=>x.type==="file").map(x=>x.name);}
   async function readAt(p,ref){const r=await request(p,"GET",undefined,undefined,false,false,ref);if(!r)return null;if(r.type!=="file"||r.encoding!=="base64"||typeof r.content!=="string")throw Error("一括処理対象外: "+p);return {sha:r.sha,text:decode(r.content)};}
-  async function commitBatch(base,entries){const tree=await request("trees","POST",{base_tree:base.tree,tree:entries},"application/vnd.github+json",false,true);const commit=await request("commits","POST",{message:"inbox manager: atomic text transfer",tree:tree.sha,parents:[base.sha]},"application/vnd.github+json",false,true);await request("refs/heads/main","PATCH",{sha:commit.sha,force:false},"application/vnd.github+json",false,true);return commit.sha;}
+  async function commitBatch(base,entries){const tree=await request("trees","POST",{base_tree:base.tree,tree:entries},"application/vnd.github+json",false,true);const commit=await request("commits","POST",{message:"inbox manager: atomic text transfer",tree:tree.sha,parents:[base.sha]},"application/vnd.github+json",false,true);try{await request("refs/heads/main","PATCH",{sha:commit.sha,force:false},"application/vnd.github+json",false,true);}catch(e){if(e.status===409||e.status===422){const head=await request("ref/heads/main","GET",undefined,undefined,false,true);if(head?.object?.sha===commit.sha)return commit.sha;throw Object.assign(e,{code:head?.object?.sha&&head.object.sha!==base.sha?"HEAD_CHANGED":"REF_REJECTED"});}throw e;}return commit.sha;}
   async function readMeta(p){const r=await request(p,'GET',undefined,'application/vnd.github.object+json');if(!r)return null;if(!r.sha||r.type!=='file')throw Error('ファイル情報を取得できません: '+p);return {sha:r.sha};}
   async function readBinary(p){
     const r=await request(p);if(!r)return null;
