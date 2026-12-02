@@ -222,7 +222,10 @@ export async function transferTextBatch(store,entries,report=()=>{}){
   if(!entries.length||entries.length>10||entries.some(x=>!batchEligible(x)||!parse(x.name)))throw Error("不正な一括転送");
   const base=await store.snapshot(), changes=[], results=[], dailyFiles=new Map();
   const inbox=store.inbox, daily=store.daily;
+  const current=new Map(group(await store.listAt(base.sha)).map(x=>[x.name,x]));
   for(const x of entries){
+    const live=current.get(x.name);
+    if(!live||!batchEligible(live)||live.md!==x.md){results.push({entry:x,skip:true,refresh:true});continue;}
     report("一括確認: "+x.name);
     const p=parse(x.name), source=inbox+"/"+x.md, archive=inbox+"/archive/"+x.md, target=daily+"/"+p.date+".md";
     const src=await store.readAt(source,base.sha);
