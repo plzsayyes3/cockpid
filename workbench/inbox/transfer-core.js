@@ -113,10 +113,9 @@ export async function transfer(store,entry,report=()=>{}) {
       const bin=await store.readBinary(inbox+"/"+name);if(!bin)throw Error("画像が存在しません");
       const dest=assets+"/"+name;
       report("画像保存: "+name);
-      let old=await store.readBinary(dest);
+      let old=await (store.readMeta||store.readBinary)(dest);
       if(old&&old.sha!==bin.sha)throw Error("画像同名衝突");
-      if(!old)await store.writeBinary(dest,bin.content);
-      old=await store.readBinary(dest);
+      if(!old){const written=await store.writeBinary(dest,bin.content);old=written?.content?.sha?{sha:written.content.sha}:await store.readBinary(dest);}
       if(!old||old.sha!==bin.sha)throw Error("画像確認失敗");
       links[name]=relativeLink(path,dest);
       binaries.push({name,bin,dest,item});
@@ -188,13 +187,12 @@ export async function transfer(store,entry,report=()=>{}) {
   for(const {name,bin,dest,item} of binaries){
     try{
       report("画像移動確認: "+name);
-      const latest=await store.readBinary(inbox+"/"+name), saved=await store.readBinary(dest);
+      const latest=await (store.readMeta||store.readBinary)(inbox+"/"+name), saved=await (store.readMeta||store.readBinary)(dest);
       if(!latest||latest.sha!==bin.sha||!saved||saved.sha!==bin.sha)throw Error("画像が処理中に変化しました");
       const archive=inbox+"/archive/"+name;
-      let old=await store.readBinary(archive);
+      let old=await (store.readMeta||store.readBinary)(archive);
       if(old&&old.sha!==bin.sha)throw Error("画像archive同名衝突");
-      if(!old)await store.writeBinary(archive,bin.content);
-      old=await store.readBinary(archive);if(!old||old.sha!==bin.sha)throw Error("画像archive確認失敗");
+      if(!old){const written=await store.writeBinary(archive,bin.content);old=written?.content?.sha?{sha:written.content.sha}:await store.readBinary(archive);}if(!old||old.sha!==bin.sha)throw Error("画像archive確認失敗");
       report("画像Inbox削除: "+name);await store.remove(inbox+"/"+name,bin.sha);
       item.state="移動完了";
     }catch(e){item.state="失敗";warn("画像移動保留: "+name+" / "+e.message);}
@@ -202,12 +200,11 @@ export async function transfer(store,entry,report=()=>{}) {
   // Retain unresolved Markdown; do not remove it if any associated image remains unresolved.
   if(src&&verified&&result.images.every(x=>x.state==="移動完了")&&(!hasLinks||result.link==="反映済み")&&!result.warnings.length){
     try{
-      report("Inbox再確認");const latest=await store.read(inbox+"/"+md);
+      report("Inbox再確認");const latest=await (store.readMeta||store.read)(inbox+"/"+md);
       if(!latest||latest.sha!==src.sha)throw Error("Inboxが処理中に変化しました");
       const archive=inbox+"/archive/"+md;report("archive保存");
       let old=await store.read(archive);if(old&&old.text!==src.text)throw Error("archive同名衝突");
-      if(!old)await store.write(archive,src.text);
-      old=await store.read(archive);if(!old||old.text!==src.text)throw Error("archive確認失敗");
+      if(!old){const written=await store.write(archive,src.text);old=written?.content?.sha===src.sha?{text:src.text,sha:src.sha}:await store.read(archive);}if(!old||old.text!==src.text)throw Error("archive確認失敗");
       report("Inbox削除");await store.remove(inbox+"/"+md,src.sha);
     }catch(e){result.body="転送済み・元ファイル保留";warn(e.message);}
   }else if(src&&verified){result.body="転送済み・元ファイル保留";}
@@ -216,4 +213,40 @@ export async function transfer(store,entry,report=()=>{}) {
     result.state=(verified||result.images.some(x=>x.state==="移動完了"))?"partial":"held";
   }
   return result;
+}
+
+
+// Text-only batches operate on one immutable commit. Never force-update the branch.
+export function batchEligible(x){return !!x.md&&!(x.images||[]).length&&!(x.other||[]).length;}
+export async function transferTextBatch(store,entries,report=()=>{}){
+  if(!entries.length||entries.length>10||new Set(entries.map(x=>x.name)).size!==entries.length||entries.some(x=>!batchEligible(x)||!parse(x.name)||x.md!==x.name))throw Error("不正な一括転送");
+  const base=await store.snapshot(), changes=[], results=[], dailyFiles=new Map();
+  const inbox=store.inbox, daily=store.daily;
+  const current=new Map(group(await store.listAt(base.sha)).map(x=>[x.name,x]));
+  for(const x of entries){
+    const live=current.get(x.name);
+    if(!live||!batchEligible(live)||live.md!==x.md){results.push({entry:x,skip:true,refresh:true});continue;}
+    report("一括確認: "+x.name);
+    const p=parse(x.name), source=inbox+"/"+x.md, archive=inbox+"/archive/"+x.md, target=daily+"/"+p.date+".md";
+    const src=await store.readAt(source,base.sha);
+    if(!src){results.push({entry:x,skip:true});continue;}
+    // Any links or references are conservatively routed to the established path.
+    if(/\[|\]\]|handwriting|\.(?:png|jpe?g|gif|webp|heic|pkdrawing|json)\b/i.test(src.text)){results.push({entry:x,skip:true});continue;}
+    const old=await store.readAt(archive,base.sha);
+    if(old&&old.sha!==src.sha){results.push({entry:x,skip:true});continue;}
+    if(!dailyFiles.has(target)){
+      const d=await store.readAt(target,base.sha);
+      dailyFiles.set(target,{text:d?.text??"#### ショートメモ\n",dirty:false});
+    }
+    const d=dailyFiles.get(target);
+    let next;
+    try{next=plan(d.text,p.time,src.text);}catch(e){results.push({entry:x,skip:true});continue;}
+    if(next.state==="new"){d.text=next.text;d.dirty=true;}
+    if(!old)changes.push({path:archive,mode:"100644",type:"blob",sha:src.sha});
+    changes.push({path:source,mode:"100644",type:"blob",sha:null});
+    results.push({entry:x,skip:false,body:next.state==="new"?"転送済み":"既存・一致"});
+  }
+  for(const [path,d] of dailyFiles)if(d.dirty)changes.push({path,mode:"100644",type:"blob",content:d.text});
+  if(changes.length){report("一括コミット");await store.commitBatch(base,changes);}
+  return results;
 }
