@@ -139,8 +139,9 @@
 
   async function buildDays(anchor, loadMonth, signal) {
     // Enough data for a full YEAR view plus a small scroll buffer.
-    const start = addDays(anchor, -205);
-    const end = addDays(anchor, 205);
+    // HOME only needs the previous, current and next calendar month.
+    const start = homeEmbed ? fromDate(new Date(Date.UTC(anchor.year, anchor.month - 2, 1))) : addDays(anchor, -205);
+    const end = homeEmbed ? fromDate(new Date(Date.UTC(anchor.year, anchor.month + 1, 0))) : addDays(anchor, 205);
     const monthKeys = [];
     let cursor = { year: start.year, month: start.month, day: 1 };
     const endMonth = monthKey(end);
@@ -227,7 +228,8 @@
     const PINCH_GAIN = .19;
 
     function timelineRowHeight(z) {
-      return viewport.clientHeight / visibleDaysFor(z);
+      const visible = homeEmbed ? Math.min(days.length, visibleDaysFor(z)) : visibleDaysFor(z);
+      return viewport.clientHeight / visible;
     }
     function dayBlockHeight(z) {
       const hour = lerp(30, 46, smooth(.90, 1, z));
@@ -272,7 +274,8 @@
         publishScale();
       }
       scaleNode.textContent = `SCALE ${savedScale}`;
-      onScale?.({ scale: savedScale, mode: modeFor(z), range: rangeFor(z) });
+      const limited = homeEmbed && visibleDaysFor(z) >= days.length;
+      onScale?.({ scale: savedScale, mode: limited ? 'MONTHS' : modeFor(z), range: limited ? '3 MONTHS' : rangeFor(z) });
     }
 
     function draw(z) {
