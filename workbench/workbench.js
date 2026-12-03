@@ -120,6 +120,7 @@
   const captureCaretMirror = typeof document.createElement === 'function'
     ? document.createElement('div') : null;
   let captureAnchorFrame = null;
+  let captureAnchorTimer = null;
   if (captureCaretMirror && document.body?.appendChild) {
     captureCaretMirror.setAttribute('aria-hidden', 'true');
     Object.assign(captureCaretMirror.style, {
@@ -133,17 +134,11 @@
   }
 
   function anchorCaptureCaret() {
-    if (captureComposing || !captureCaretMirror || !captureText.clientWidth || !captureText.clientHeight ||
+    if (!captureRawMode || captureComposing || document.activeElement !== captureText || !captureCaretMirror || !captureText.clientWidth || !captureText.clientHeight ||
         typeof window.getComputedStyle !== 'function') return;
 
-    // Never shift the writing origin. The previous bottom-anchoring routine
-    // changed paddingTop on focus, causing the first line to jump downward.
-    captureText.style.paddingTop = '';
-    captureText.style.paddingBottom = '';
-    if (!captureText.value) {
-      captureText.scrollTop = 0;
-      return;
-    }
+    // Native textarea scrolling handles ordinary typing and short notes.
+    if (!captureText.value || captureText.scrollHeight <= captureText.clientHeight + 1) return;
 
     const style = window.getComputedStyle(captureText);
     const pixels = value => parseFloat(value) || 0;
@@ -179,13 +174,19 @@
     }
   }
   function scheduleCaptureAnchor() {
-    if (!captureCaretMirror || captureAnchorFrame !== null) return;
-    const schedule = typeof requestAnimationFrame === 'function'
-      ? requestAnimationFrame : callback => setTimeout(callback, 0);
-    captureAnchorFrame = schedule(() => {
-      captureAnchorFrame = null;
-      anchorCaptureCaret();
-    });
+    if (!captureRawMode || captureComposing || !captureCaretMirror) return;
+    clearTimeout(captureAnchorTimer);
+    // Only correct programmatic RAW caret movement after a short typing pause.
+    captureAnchorTimer = setTimeout(() => {
+      captureAnchorTimer = null;
+      if (captureAnchorFrame !== null) return;
+      const schedule = typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame : callback => setTimeout(callback, 0);
+      captureAnchorFrame = schedule(() => {
+        captureAnchorFrame = null;
+        anchorCaptureCaret();
+      });
+    }, 120);
   }
 
   const captureHint = document.querySelector('.capture-actions .quiet');
@@ -734,11 +735,8 @@
     }
     scheduleCaptureAnchor();
   });
-  captureText.addEventListener('keyup', scheduleCaptureAnchor);
   captureText.addEventListener('blur', () => { captureComposing = false; });
   captureText.addEventListener('focus', scheduleCaptureAnchor);
-  captureText.addEventListener('click', scheduleCaptureAnchor);
-  captureText.addEventListener('select', scheduleCaptureAnchor);
   window.addEventListener('resize', scheduleCaptureAnchor);
   window.visualViewport?.addEventListener?.('resize', scheduleCaptureAnchor);
   if (typeof ResizeObserver === 'function') {
@@ -769,6 +767,9 @@
   syncSourceHints();
   nowParts();
   setInterval(nowParts, 30000);
-  setInterval(() => loadToday({ background: true }), 300000);
+  setInterval(() => {
+    if (document.hidden || document.activeElement === captureText || captureComposing) return;
+    loadToday({ background: true });
+  }, 300000);
   loadToday();
 })();
