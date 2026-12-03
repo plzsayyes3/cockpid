@@ -41,6 +41,10 @@
 <link rel="stylesheet" href="duo-side-dock.css?v=20261114-side-rail">
 <style>
 .timeline-home-object{min-height:0!important;min-width:0}
+html.wb-hide-timeline .timeline-home-object{display:none!important}
+html.wb-hide-timeline .capture-object{min-height:clamp(340px,58vh,680px)}
+html.wb-hide-timeline .desk>.movement-object{grid-row:2}
+html.wb-hide-timeline .calendar-news-grid>.news-object{grid-row:3}
 .timeline-home-controls{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap;justify-content:flex-end}
 .timeline-home-zoom-group{display:flex;align-items:center;gap:8px;min-width:0;flex:1 0 100%;order:2}
 .timeline-home-zoom{flex:1;min-width:0;width:100%;height:24px;accent-color:#777d77;cursor:pointer}
@@ -67,7 +71,7 @@
   <main class="desk">
     <section class="object capture-object" aria-labelledby="captureHeading"><div class="object-label" id="captureHeading">PUT ANYTHING HERE</div><div class="capture-viewport"><textarea id="captureText" aria-labelledby="captureHeading" placeholder="まだ分類しない。思いついたまま置く……"></textarea></div><div class="capture-actions"><div class="capture-help"><span class="quiet">Ctrl / ⌘ + Enter で 00_inbox へ直接保存</span><span class="capture-help-note">思いついたまま、まず置く</span></div><div class="capture-buttons"><button class="capture-mode-btn" id="captureModeBtn" type="button" aria-label="半角RAW入力に切り替え" aria-pressed="false" title="Ctrl + Space で切り替え">通常 / RAW</button><button class="action-btn" id="captureBtn" type="button" aria-label="メモを保存">机に置く</button></div></div></section>
     <section class="object movement-object" aria-label="ON HAND"><div class="movement-head"><span class="movement-title">ON HAND</span><div class="movement-tools"><span class="movement-source" id="movementDate" role="status" aria-live="polite">7 DAYS · ANALYSIS …</span><button class="movement-random" id="movementRandom" type="button">↻ RANDOM</button></div></div><div class="movement-grid"><article class="movement-col"><div class="movement-col-head"><span>Task</span><b id="moveDoCount">—</b></div><div class="movement-items movement-loading" id="moveDoItems"><div class="movement-item"><span></span><span class="movement-item-body"><span class="movement-item-title">読み込み中…</span></span></div></div></article><article class="movement-col"><div class="movement-col-head"><span>Check</span><b id="moveCheckCount">—</b></div><div class="movement-items movement-loading" id="moveCheckItems"><div class="movement-item"><span></span><span class="movement-item-body"><span class="movement-item-title">読み込み中…</span></span></div></div></article><article class="movement-col"><div class="movement-col-head"><span>Keep</span><b id="moveThinkCount">—</b></div><div class="movement-items movement-loading" id="moveThinkItems"><div class="movement-item"><span></span><span class="movement-item-body"><span class="movement-item-title">読み込み中…</span></span></div></div></article></div></section>
-    <div class="calendar-news-grid"><section class="object today-object timeline-home-object"><div class="object-head calendar-head"><div class="calendar-title"><span class="object-label">CALENDAR / TIMELINE 2</span><a class="calendar-external" href="https://calendar.google.com/calendar/u/0/r/week" target="_blank" rel="noopener noreferrer" aria-label="Google カレンダーを開く" title="Google Calendar"><span aria-hidden="true">↗</span></a></div><div class="timeline-home-controls"><div class="timeline-home-zoom-group"><label for="timelineHomeZoom">SCALE</label><input id="timelineHomeZoom" class="timeline-home-zoom" type="range" min="0" max="100" step="0.1" value="62" disabled aria-label="タイムラインのズーム"><output id="timelineHomeZoomValue" for="timelineHomeZoom">62</output></div><label for="timelineHomeHeight" class="timeline-home-height-label">HEIGHT</label><input id="timelineHomeHeight" class="timeline-home-height" type="range" min="180" max="480" step="10" value="260" aria-label="タイムラインの表示高さ"><output id="timelineHomeHeightValue" for="timelineHomeHeight">260px</output><button id="timelineHomeToday" class="date-btn timeline-home-today" type="button" disabled aria-label="今日の日付へ移動" title="今日へ移動">TODAY</button><button class="date-btn timeline-home-open" type="button" data-app="calendar" aria-label="カレンダー全画面を開く" title="全画面で開く">⤢</button></div></div><div class="timeline-home-frame-wrap"><iframe id="timelineHomeFrame" src="calendar.html?embed=timeline2" title="Timeline 2 / 今日の予定" loading="lazy"></iframe></div><div id="todayList" hidden aria-hidden="true"></div><div class="timeline-home-hint">スクロールで日付移動 · SCALE / 2本指でズーム</div></section><section class="object news-object" data-app="news" aria-label="My Internet Placeを開く"><div class="object-head"><span class="object-label">NEWS</span><span class="object-no">04</span></div><div class="news-home-list" id="newsHomeList"><div class="news-home-empty">ニュースを読み込んでいます…</div></div><span class="state">OPEN NEWS</span></section></div>
+    <div class="calendar-news-grid"><section class="object today-object timeline-home-object"><div class="object-head calendar-head"><div class="calendar-title"><span class="object-label">CALENDAR / TIMELINE 2</span><a class="calendar-external" href="https://calendar.google.com/calendar/u/0/r/week" target="_blank" rel="noopener noreferrer" aria-label="Google カレンダーを開く" title="Google Calendar"><span aria-hidden="true">↗</span></a></div><div class="timeline-home-controls"><div class="timeline-home-zoom-group"><label for="timelineHomeZoom">SCALE</label><input id="timelineHomeZoom" class="timeline-home-zoom" type="range" min="0" max="100" step="0.1" value="62" disabled aria-label="タイムラインのズーム"><output id="timelineHomeZoomValue" for="timelineHomeZoom">62</output></div><label for="timelineHomeHeight" class="timeline-home-height-label">HEIGHT</label><input id="timelineHomeHeight" class="timeline-home-height" type="range" min="180" max="480" step="10" value="260" aria-label="タイムラインの表示高さ"><output id="timelineHomeHeightValue" for="timelineHomeHeight">260px</output><button id="timelineHomeToday" class="date-btn timeline-home-today" type="button" disabled aria-label="今日の日付へ移動" title="今日へ移動">TODAY</button><button class="date-btn timeline-home-open" type="button" data-app="calendar" aria-label="カレンダー全画面を開く" title="全画面で開く">⤢</button></div></div><div class="timeline-home-frame-wrap"><div id="timelineHomeMount" style="height:100%"></div></div><div id="todayList" hidden aria-hidden="true"></div><div class="timeline-home-hint">スクロールで日付移動 · SCALE / 2本指でズーム</div></section><section class="object news-object" data-app="news" aria-label="My Internet Placeを開く"><div class="object-head"><span class="object-label">NEWS</span><span class="object-no">04</span></div><div class="news-home-list" id="newsHomeList"><div class="news-home-empty">ニュースを読み込んでいます…</div></div><span class="state">OPEN NEWS</span></section></div>
   </main>
 </div>
 <div class="mp-dock" aria-label="現在のMP">
@@ -154,6 +158,7 @@
             <button id="uiSizeReset" type="button">標準の100%に戻す</button>
           </div>
           <div class="app-settings-list" style="margin-top:16px">
+            <label class="app-setting-row" for="timelineHomeVisible"><span class="app-setting-copy"><b>HOME Timeline 2 表示</b><small>OFFで埋め込みの読み込み・描画を停止します。通常のカレンダーは利用できます（この端末だけに保存）</small></span><input id="timelineHomeVisible" type="checkbox" checked aria-label="HOME Timeline 2を表示"></label>
             <label class="app-setting-row" for="hpmpVisible"><span class="app-setting-copy"><b>HP / MP 表示</b><small>作業台のHP・MPバーを表示する（この端末だけに保存）</small></span><input id="hpmpVisible" type="checkbox" checked aria-label="HP・MPバーを表示"></label>
           </div>
         </section>
@@ -192,15 +197,18 @@
     panel.style.setProperty('--timeline-home-height', height + 'px');
     output.value = height + 'px';
   };
-  const frame = document.getElementById('timelineHomeFrame');
+  const mount = document.getElementById('timelineHomeMount');
+  const toggle = document.getElementById('timelineHomeVisible');
+  const visibleKey = 'cockpid.workbench.timeline2.visible.v1';
+  let frame = null;
   const zoomSlider = document.getElementById('timelineHomeZoom');
   const zoomOutput = document.getElementById('timelineHomeZoomValue');
   const todayButton = document.getElementById('timelineHomeToday');
   const origin = location.origin;
-  if (frame && zoomSlider && zoomOutput && origin !== 'null') {
-    const requestState = () => frame.contentWindow?.postMessage({type:'cockpid.timeline2.requestScale'}, origin);
+  const requestState = () => frame?.contentWindow?.postMessage({type:'cockpid.timeline2.requestScale'}, origin);
+  if (zoomSlider && zoomOutput && origin !== 'null') {
     window.addEventListener('message', event => {
-      if (event.origin !== origin || event.source !== frame.contentWindow) return;
+      if (!frame || event.origin !== origin || event.source !== frame.contentWindow) return;
       const data = event.data;
       if (data?.type !== 'cockpid.timeline2.scale' || !Number.isFinite(data.scale) || data.scale < 0 || data.scale > 100) return;
       zoomSlider.value = String(data.scale);
@@ -208,17 +216,46 @@
       zoomSlider.disabled = false;
       if (todayButton) todayButton.disabled = false;
     });
-    frame.addEventListener('load', requestState);
     todayButton?.addEventListener('click', () => {
-      frame.contentWindow?.postMessage({type:'cockpid.timeline2.goToday'}, origin);
+      frame?.contentWindow?.postMessage({type:'cockpid.timeline2.goToday'}, origin);
     });
-    requestState();
     zoomSlider.addEventListener('input', () => {
       zoomOutput.value = zoomSlider.value;
-      frame.contentWindow?.postMessage({type:'cockpid.timeline2.setScale',scale:Number(zoomSlider.value)}, origin);
+      frame?.contentWindow?.postMessage({type:'cockpid.timeline2.setScale',scale:Number(zoomSlider.value)}, origin);
     });
   }
+  function readVisibility() {
+    try { return localStorage.getItem(visibleKey) !== 'false'; } catch (_) { return true; }
+  }
+  function applyVisibility(visible) {
+    document.documentElement.classList.toggle('wb-hide-timeline', !visible);
+    if (toggle) toggle.checked = visible;
+    if (!visible) {
+      frame?.remove();
+      frame = null;
+      if (zoomSlider) zoomSlider.disabled = true;
+      if (todayButton) todayButton.disabled = true;
+      return;
+    }
+    if (!frame && mount) {
+      frame = document.createElement('iframe');
+      frame.id = 'timelineHomeFrame';
+      frame.title = 'Timeline 2 / 今日の予定';
+      frame.loading = 'lazy';
+      frame.addEventListener('load', requestState);
+      frame.src = 'calendar.html?embed=timeline2';
+      mount.appendChild(frame);
+    }
+  }
+  toggle?.addEventListener('change', () => {
+    try { localStorage.setItem(visibleKey, String(toggle.checked)); } catch (_) {}
+    applyVisibility(toggle.checked);
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === visibleKey) applyVisibility(readVisibility());
+  });
   setHeight(initial);
+  applyVisibility(readVisibility());
   slider.addEventListener('input', () => setHeight(slider.value));
   slider.addEventListener('change', () => { try { localStorage.setItem(key, slider.value); } catch (_) {} });
 })();
