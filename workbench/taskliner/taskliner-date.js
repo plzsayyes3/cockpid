@@ -34,6 +34,26 @@
     return `${String(date.getUTCFullYear()).padStart(4, '0')}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
   }
 
+  function operationalDayKey(instant = new Date(), cutoffHour = 4) {
+    if (!(instant instanceof Date) || !Number.isFinite(instant.getTime()) || !Number.isInteger(cutoffHour) || cutoffHour < 0 || cutoffHour > 23) {
+      throw new RangeError('Invalid instant or operational-day boundary');
+    }
+    const localDay = new Date(instant.getFullYear(), instant.getMonth(), instant.getDate() - (instant.getHours() < cutoffHour ? 1 : 0));
+    return `${String(localDay.getFullYear()).padStart(4, '0')}-${String(localDay.getMonth() + 1).padStart(2, '0')}-${String(localDay.getDate()).padStart(2, '0')}`;
+  }
+
+  function elapsedMinutesFromOperationalDay(startTime, operationalDate, endInstant = new Date(), cutoffHour = 4) {
+    const match = String(startTime || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!match || !isValidDate(operationalDate) || !(endInstant instanceof Date) || !Number.isFinite(endInstant.getTime()) ||
+        !Number.isInteger(cutoffHour) || cutoffHour < 0 || cutoffHour > 23) return 0;
+    const hour = Number(match[1]), minute = Number(match[2]);
+    if (hour > 23 || minute > 59) return 0;
+    const [year, month, day] = parts(operationalDate);
+    const start = new Date(year, month - 1, day, hour, minute, 0, 0);
+    if (hour < cutoffHour) start.setDate(start.getDate() + 1);
+    return Math.max(0, Math.floor((endInstant.getTime() - start.getTime()) / 60000));
+  }
+
   function createNavigationQueue(getCurrentDate, sendRequest) {
     let queuedTarget = null;
     let inFlightTarget = null;
@@ -89,5 +109,5 @@
     return true;
   }
 
-  return { isValidDate, shiftDate, createNavigationQueue, loadForDate };
+  return { isValidDate, shiftDate, operationalDayKey, elapsedMinutesFromOperationalDay, createNavigationQueue, loadForDate };
 });
