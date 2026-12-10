@@ -75,12 +75,13 @@ test('DUO calibration assets are independently versioned through the import chai
  const version='20261114-slimrails';
  const repeatVersion='20261124-repeat-cache1';
  const taskController=read('../taskliner/controller.mjs');
- for (const asset of ['view-markup.mjs','repeat-creator.mjs','template-store.mjs']) {
+ assert.ok(taskController.includes('view-markup.mjs?v=20261210-json'));
+ for (const asset of ['repeat-creator.mjs','template-store.mjs']) {
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
  }
  assert.ok(route.includes("planner/controller.mjs?v="+repeatVersion));
- assert.ok(route.includes("taskliner/controller.mjs?v="+repeatVersion));
- assert.ok(controller.includes("taskliner/controller.mjs?v="+repeatVersion));
+ assert.ok(route.includes("taskliner/controller.mjs?v=20261210-json"));
+ assert.ok(controller.includes("taskliner/controller.mjs?v=20261210-json"));
  assert.ok(controller.includes("notebook.mjs?v="+version));
  assert.ok(notebook.includes("notebook.css?v="+version));
  assert.ok(index.includes("planner-shell.css?v=20261114-tapfix"));

@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.TaskLinerSync=api;})(globalThis,function(){
   'use strict';
-  const CONFIG='taskliner_github_sync_config_v1',TOKEN='taskliner_github_sync_token_v1',DIRTY='taskliner_github_dirty_dates_v1',SHA='taskliner_github_known_sha_v1';
+  const CONFIG='taskliner_github_sync_config_v1',TOKEN='taskliner_github_sync_token_v1',DIRTY='taskliner_github_dirty_dates_v1',SHA='taskliner_github_known_sha_v1',DAY_SETTINGS='taskliner_operational_day_settings_cache_v1';
   function createSync({storage,fetch,onState=()=>{}}){
     const json=(key,fallback)=>{try{return JSON.parse(storage.getItem(key)||'null')||fallback}catch{return fallback}};
     const dirty=new Set(json(DIRTY,[])),known=json(SHA,{}),versions=new Map(),listeners=new Set();let queue=Promise.resolve();
@@ -15,29 +15,25 @@
     const endpoint=c=>`https://api.github.com/repos/${c.repo}/contents/${c.path.split('/').map(encodeURIComponent).join('/')}`;
     async function read(c){const r=await fetch(endpoint(c)+'?ref='+encodeURIComponent(c.branch),{headers:headers(c),cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error((await r.json()).message||`GitHub API ${r.status}`);return r.json()}
     function conflict(message){const e=new Error(message);e.code='TASKLINER_SAVE_CONFLICT';return e}
+    function cachedOperationalDaySettings(){const cached=json(DAY_SETTINGS,null);return cached&&cached.settings&&cached.settings.version===1&&Number.isInteger(cached.settings.dayBoundaryHour)&&cached.settings.dayBoundaryHour>=0&&cached.settings.dayBoundaryHour<=23?cached:null}
+    function operationalDaySettingsTarget(){const c=config(),folder=String(c.folder||'').replaceAll('/','');if(c.repo!=='plzsayyes3/mynotebook'||c.branch!=='main'||folder!=='09_taskchute')throw new Error('共有運用日設定には plzsayyes3/mynotebook の main / 09_taskchute を指定してください。');return{...c,path:`${folder}/operational-day-settings.json`}}
+    async function requireOperationalDayFolder(c){const folder={...c,path:'09_taskchute'},response=await fetch(endpoint(folder)+'?ref='+encodeURIComponent(c.branch),{headers:headers(c),cache:'no-store'});if(!response.ok)throw new Error('GitHubの09_taskchuteへアクセスできません。Repository、Token、Contents権限を確認してください。')}
+    async function readOperationalDaySettings(){const c=operationalDaySettingsTarget(),url=endpoint(c)+'?ref='+encodeURIComponent(c.branch),response=await fetch(url,{headers:headers(c),cache:'no-store'});if(response.status===404){await requireOperationalDayFolder(c);const result={settings:{version:1,dayBoundaryHour:4},sha:null,remoteFileExists:false,fetchedAt:Date.now()};storage.setItem(DAY_SETTINGS,JSON.stringify(result));return result}if(!response.ok)throw new Error((await response.json()).message||`GitHub API ${response.status}`);const data=await response.json();let settings;try{settings=JSON.parse(decode(data.content||''))}catch{throw new Error('運用日設定JSONを読み取れません。最後に取得した値を保持します。')}if(settings?.version!==1||!Number.isInteger(settings.dayBoundaryHour)||settings.dayBoundaryHour<0||settings.dayBoundaryHour>23||!data.sha)throw new Error('運用日設定JSONの形式またはバージョンが正しくありません。');const result={settings,sha:data.sha,remoteFileExists:true,fetchedAt:Date.now()};storage.setItem(DAY_SETTINGS,JSON.stringify(result));return result}
+    async function writeOperationalDaySettings(dayBoundaryHour,expectedSHA){if(!Number.isInteger(dayBoundaryHour)||dayBoundaryHour<0||dayBoundaryHour>23)throw new Error('境界時刻は0時から23時で指定してください。');const c=operationalDaySettingsTarget(),url=endpoint(c),current=await fetch(url+'?ref='+encodeURIComponent(c.branch),{headers:headers(c),cache:'no-store'});let remote=null;if(current.status===404)await requireOperationalDayFolder(c);else{if(!current.ok)throw new Error((await current.json()).message||`GitHub API ${current.status}`);remote=await current.json()}if((remote?.sha||null)!==(expectedSHA||null)){const error=conflict('GitHub側の共有設定が更新されています。再読込してください。');try{await readOperationalDaySettings()}catch{}throw error}const settings={version:1,dayBoundaryHour},content=encode(JSON.stringify(settings,null,2)+'\n'),body={message:'Update TaskLiner operational day settings',content,branch:c.branch};if(remote?.sha)body.sha=remote.sha;const response=await fetch(url,{method:'PUT',headers:headers(c),body:JSON.stringify(body)});if(!response.ok){const message=(await response.json()).message||`GitHub API ${response.status}`;if(response.status===409||response.status===422){try{await readOperationalDaySettings()}catch{}throw conflict(message)}throw new Error(message)}const saved=await response.json(),result={settings,sha:saved.content?.sha||null,remoteFileExists:true,fetchedAt:Date.now()};if(!result.sha)throw new Error('GitHub保存結果にSHAがありません。再読込して確認してください。');storage.setItem(DAY_SETTINGS,JSON.stringify(result));return result}
     async function readText(c,data){let content=data.content;if(!content&&data.sha){const response=await fetch(`https://api.github.com/repos/${c.repo}/git/blobs/${encodeURIComponent(data.sha)}`,{headers:headers(c),cache:'no-store'});if(!response.ok)throw new Error(`GitHub API ${response.status}`);content=(await response.json()).content;}return decode(content)}
     function isDirty(date){return dirty.has(date)}
     function markDirty(date){dirty.add(date);versions.set(date,(versions.get(date)||0)+1);persist();emit(date,'dirty')}
     function markClean(date){dirty.delete(date);persist();emit(date,'saved')}
-    function pull(date){const c=target(date),version=versions.get(date)||0;const operation=queue.catch(()=>{}).then(async()=>{emit(date,'loading');try{const data=await read(c);if(!data){emit(date,isDirty(date)?'dirty':'saved');return null}const text=await readText(c,data);if(!text.trim())throw new Error('GitHub側の本文が空です。ローカルは変更していません。');return{date,text,sha:data.sha,key:c.key,version}}catch(error){emit(date,'error',error);throw error}});queue=operation;return operation}
-    // The caller must check the snapshot before replacing its local document.
-    function canAcceptPull(result){return !!result&&result.version===(versions.get(result.date)||0)}
-    function acceptPull(result){if(!canAcceptPull(result))return false;known[result.key]=result.sha;markClean(result.date);return true}
-    function save(date,text,{force=false}={}){
-      const c=target(date),version=versions.get(date)||0,snapshot=String(text);
-      const operation=queue.catch(()=>{}).then(async()=>{emit(date,'saving');try{
-        const current=await read(c),sha=known[c.key];
-        if(current?.sha&&!force){if(!sha)throw conflict('既存データがあります。保存前にPullしてください。');if(current.sha!==sha)throw conflict('GitHub側が更新されています。先にPullしてください。');if(!snapshot.trim()&&Number(current.size||0)>0)throw conflict('空の本文で既存データを上書きできません。');}
-        const body={message:`TaskLiner sync: ${date}`,content:encode(snapshot),branch:c.branch};if(current?.sha)body.sha=current.sha;
-        const response=await fetch(endpoint(c),{method:'PUT',headers:headers(c),body:JSON.stringify(body)});
-        if(!response.ok){const message=(await response.json()).message||`GitHub API ${response.status}`;if(response.status===409)throw conflict(message);throw new Error(message)}
-        const saved=await response.json();known[c.key]=saved.content?.sha||'';
-        if((versions.get(date)||0)===version)markClean(date);else{persist();emit(date,'dirty')}
-        return true;
-      }catch(error){emit(date,error.code==='TASKLINER_SAVE_CONFLICT'?'conflict':'error',error);throw error}});
-      queue=operation;return operation;
+    function pull(date){const c=target(date),version=versions.get(date)||0;const operation=queue.catch(()=>{}).then(async()=>{emit(date,'loading');try{const data=await read(c);if(!data){emit(date,isDirty(date)?'dirty':'saved');return null}const text=await readText(c,data);if(!text.trim()){delete known[c.key];persist();throw new Error('GitHub側の本文が空です。ローカルは変更していません。')}return{date,text,sha:data.sha,key:c.key,version}}catch(error){emit(date,'error',error);throw error}});queue=operation;return operation}
+    // The caller applies a pull only if its date and edit version are still current.
+    function acceptPull(result){if(!result||result.version!==(versions.get(result.date)||0))return false;known[result.key]=result.sha;markClean(result.date);return true}
+    function save(date){
+      const error=new Error('日次タスクはMarkdownだけでは保存できません。共有JSON・Markdown・実行ログを一括保存するTaskLinerDailyRepositoryを使用してください。');
+      error.code='TASKLINER_CANONICAL_SAVE_REQUIRED';
+      emit(date,'error',error);
+      return Promise.reject(error);
     }
-    return{config,setConfig,markDirty,markClean,isDirty,pull,canAcceptPull,acceptPull,save,readText,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
+    return{config,setConfig,markDirty,markClean,isDirty,pull,acceptPull,save,readText,cachedOperationalDaySettings,readOperationalDaySettings,writeOperationalDaySettings,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
   }
   return{createSync};
 });

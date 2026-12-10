@@ -31,14 +31,16 @@ test('Escape in the native component is handled before the drawer closes',()=>{
   handlers.keydown({key:'Escape',composedPath:()=>[{dataset:{taskliner:'native'}}],preventDefault(){},stopImmediatePropagation(){}});
   assert.equal(closed,false);
 });
-test('conflict recovery exposes confirmed local overwrite as well as pull',()=>{
+test('conflict recovery offers a guarded merge of local draft with canonical JSON',()=>{
   assert.match(read('view-markup.mjs'),/id="tlForceSave"/);
-  assert.match(read('controller.mjs'),/window\.confirm\('GitHub側の内容を、現在のローカルの内容で上書きしますか？'\)/);
+  assert.match(read('controller.mjs'),/GitHubの最新内容と端末の下書きを比較して保存しますか/);
+  assert.match(read('controller.mjs'),/両方で日次タスクが変更されている場合は上書きせず停止します/);
+  assert.match(read('controller.mjs'),/TASKLINER_SAVE_CONFLICT/);
 });
 test('moving a task to tomorrow marks the target date for synchronization',()=>{
   const line=read('app.mjs').split('\n').find(value=>value.startsWith('function moveTomorrow('));
   const tasks=[{id:'one',title:'移動'}],target={tasks:[],nodes:[]},notifications=[];
-  const deps={tasks,activeDate:'2026-11-14',shiftDate:require('./taskliner-date.js').shiftDate,normalizeTask:x=>x,uid:()=>'two',readStoredDate:()=>target,insertTaskNode(){},writeStoredDate(){},removeTaskNode(){},save:()=>notifications.push('2026-11-14'),toast(){},notifyHost:(type,payload)=>notifications.push(payload.date)};
+  const deps={tasks,activeDate:'2026-11-14',shiftDate:require('./taskliner-date.js').shiftDate,normalizeTask:x=>x,uid:()=>'two',readStoredDate:()=>target,insertTaskNode(){},writeStoredDate(){},removeTaskNode(){},save:()=>notifications.push('2026-11-14'),toast(){},notifyHost:(type,payload)=>notifications.push(payload.targetDate)};
   const move=new Function(...Object.keys(deps),'return ('+line+')')(...Object.values(deps));move('one');
   assert.equal(target.tasks[0].title,'移動');assert.deepEqual(notifications.sort(),['2026-11-14','2026-11-15']);
 });
