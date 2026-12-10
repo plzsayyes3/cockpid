@@ -13,8 +13,8 @@ import './sync.js?v=20261210-json';
 import './recovery.js';
 import './github-client.js';
 import {createTaskApp} from './app.mjs?v=20261210-json';
-import {createTemplateStore} from './template-store.mjs?v=20261210-json';
-import {setupRepeatCreator} from './repeat-creator.mjs?v=20261210-json';
+import {createTemplateStore} from './template-store.mjs?v=20261124-repeat-cache1';
+import {setupRepeatCreator} from './repeat-creator.mjs?v=20261124-repeat-cache1';
 import appMarkup from './app-markup.mjs';
 import viewMarkup from './view-markup.mjs?v=20261210-json';
 
