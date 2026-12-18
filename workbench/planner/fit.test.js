@@ -80,8 +80,8 @@ test('DUO calibration assets are independently versioned through the import chai
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
  }
  assert.ok(route.includes("planner/controller.mjs?v="+repeatVersion));
- assert.ok(route.includes("taskliner/controller.mjs?v=20261210-json"));
- assert.ok(controller.includes("taskliner/controller.mjs?v=20261210-json"));
+ assert.ok(route.includes("taskliner/controller.mjs?v=20261218-jstfix1"));
+ assert.ok(controller.includes("taskliner/controller.mjs?v=20261218-jstfix1"));
  assert.ok(controller.includes("notebook.mjs?v="+version));
  assert.ok(notebook.includes("notebook.css?v="+version));
  assert.ok(index.includes("planner-shell.css?v=20261114-tapfix"));
