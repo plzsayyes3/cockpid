@@ -214,7 +214,7 @@
   async function renderPlanner(version) {
     appContent.textContent = '手帳を開いています…';
     try {
-      if (!plannerModule) plannerModule = import('./planner/controller.mjs?v=20261124-repeat-cache1');
+      if (!plannerModule) plannerModule = import('./planner/controller.mjs?v=20261218-jstfix1');
       const module = await plannerModule;
       if (version !== routeVersion || !appWindow.classList.contains('open')) return;
       plannerInstance = module.mount(appContent);
