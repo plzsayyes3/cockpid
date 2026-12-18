@@ -74,12 +74,13 @@ test('DUO calibration assets are independently versioned through the import chai
  const route=read('../app-routing.js'),controller=read('controller.mjs'),notebook=read('notebook.mjs'),index=read('../index.html');
  const version='20261114-slimrails';
  const repeatVersion='20261124-repeat-cache1';
+ const plannerVersion='20261218-jstfix1';
  const taskController=read('../taskliner/controller.mjs');
  assert.ok(taskController.includes('view-markup.mjs?v=20261210-json'));
  for (const asset of ['repeat-creator.mjs','template-store.mjs']) {
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
  }
- assert.ok(route.includes("planner/controller.mjs?v="+repeatVersion));
+  assert.ok(route.includes("planner/controller.mjs?v="+plannerVersion));
  assert.ok(route.includes("taskliner/controller.mjs?v=20261218-jstfix1"));
  assert.ok(controller.includes("taskliner/controller.mjs?v=20261218-jstfix1"));
  assert.ok(controller.includes("notebook.mjs?v="+version));
