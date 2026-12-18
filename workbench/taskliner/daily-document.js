@@ -138,7 +138,14 @@
       if(node.kind==='raw'){const old=oldRaw.get(node.rawLine)?.shift();return old?{...old,...node}:node}
       const old=oldTasks.get(node.task.taskID);return old?{...old,...node,task:{...old.task,...node.task}}:node;
     });
-    const next={...document,...parsed.document,nodes};validate(next,dateKey);
+    const priorOrder=document.customOrder&&typeof document.customOrder==='object'?document.customOrder:{};
+    const liveTaskNodes=nodes.filter(node=>node.kind==='task'&&node.task?.taskID);
+    const liveIDs=new Set(liveTaskNodes.map(node=>String(node.task.taskID)));
+    const taskIDs=(Array.isArray(priorOrder.taskIDs)?priorOrder.taskIDs.map(String).filter(id=>liveIDs.has(id)):[]);
+    for(const node of liveTaskNodes){const id=String(node.task.taskID);if(!taskIDs.includes(id))taskIDs.push(id)}
+    const sectionByTaskID=Object.fromEntries(liveTaskNodes.map(node=>[String(node.task.taskID),String(node.task.section||'タスク')]));
+    const customOrder={...priorOrder,taskIDs,sectionByTaskID};
+    const next={...document,...parsed.document,nodes,customOrder};validate(next,dateKey);
     return{document:next,markdown:project(next),executionLog:parsed.executionLog||executionLog||null};
   }
   return{CURRENT_SCHEMA_VERSION,decode,encode,validate,fromMarkdown,project,appendTask,stableTaskKey,legacyIdentity,validDateKey};
