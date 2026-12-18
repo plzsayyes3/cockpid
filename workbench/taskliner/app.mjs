@@ -10,8 +10,8 @@ function pad(n){return String(n).padStart(2,'0')}
 function operationalDayHour(){const hour=Number(window.tasklinerDayBoundaryHour??4);return Number.isInteger(hour)&&hour>=0&&hour<=23?hour:4}
 function todayStr(){return window.TaskLinerDate.operationalDayKey(new Date(),operationalDayHour())}
 function shiftDate(dateStr,delta){return window.TaskLinerDate.shiftDate(dateStr,delta)}
-function nowTime(){const d=new Date();return`${pad(d.getHours())}:${pad(d.getMinutes())}`}
-function nowTimeSeconds(){const d=new Date();return`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+function nowTime(){return window.TaskLinerDate.clockString(new Date())}
+function nowTimeSeconds(){return window.TaskLinerDate.clockString(new Date(),true)}
 function minutesOf(t){if(!/^\d{1,2}:\d{2}$/.test(t||''))return null;const[h,m]=t.split(':').map(Number);return h*60+m}
 function normalizeClockInput(value){const m=String(value||'').trim().match(/^(\d{1,2}):(\d{2})$/);if(!m)return'';const h=Number(m[1]),min=Number(m[2]);if(h<0||h>23||min<0||min>59)return'';return`${pad(h)}:${pad(min)}`}
 function askClock(label,initial=nowTime()){const value=prompt(`${label} (HH:MM)`,initial);if(value===null)return null;const at=normalizeClockInput(value);if(!at){toast('時刻は HH:MM で入力してください');return null}return at}
