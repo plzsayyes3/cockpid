@@ -1,6 +1,6 @@
 import './task-markdown.js?v=20261210-json';
 import './task-ui-actions.js';
-import './taskliner-date.js?v=20261210-json';
+import './taskliner-date.js?v=20261218-jstfix1';
 import './template-core.js';
 import './daily-integration.js';
 import './daily-document.js?v=20261210-json';
@@ -12,7 +12,7 @@ import './techo-import.js';
 import './sync.js?v=20261210-json';
 import './recovery.js';
 import './github-client.js';
-import {createTaskApp} from './app.mjs?v=20261210-json';
+import {createTaskApp} from './app.mjs?v=20261218-jstfix1';
 import {createTemplateStore} from './template-store.mjs?v=20261124-repeat-cache1';
 import {setupRepeatCreator} from './repeat-creator.mjs?v=20261124-repeat-cache1';
 import appMarkup from './app-markup.mjs';
