@@ -5,6 +5,8 @@
 })(typeof window === 'undefined' ? null : window, function () {
   'use strict';
 
+  const pad = number => String(number).padStart(2, '0');
+
   function parts(value) {
     const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
     return match ? match.slice(1).map(Number) : null;
@@ -30,7 +32,6 @@
     const [year, month, day] = parts(value);
     const date = utcDate(year, month, day);
     date.setUTCDate(date.getUTCDate() + delta);
-    const pad = number => String(number).padStart(2, '0');
     return `${String(date.getUTCFullYear()).padStart(4, '0')}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
   }
 
