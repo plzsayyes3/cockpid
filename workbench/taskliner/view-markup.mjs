@@ -1,11 +1,14 @@
 export default `
 <div class="tl-tools">
-  <span class="tl-label">TASKLINER</span><span id="tlSaveState" role="status" aria-live="polite">保存済み</span>
+  <span class="tl-label">TASKLINER</span>
   <button id="tlPull" type="button">pull</button><button id="tlSave" type="button">sync</button>
-  <button id="tlForceSave" type="button" hidden>下書きを照合</button>
+  
   <button id="tlMenuToggle" type="button" aria-expanded="false" aria-controls="tlMenu" aria-label="タスクライナー設定">☰</button>
 </div>
 <section id="tlMenu" class="tl-menu" hidden>
+  <div id="tlTaskOperations"></div>
+  <label>表示順<select id="tlOrder"><option value="custom">任意順</option><option value="markdown">Markdown順</option><option value="execution">実行ログ順</option></select></label>
+  <div class="tl-menu-actions"><button id="tlMoveUp" type="button">選択タスク ↑</button><button id="tlMoveDown" type="button">選択タスク ↓</button><button id="tlCompact" type="button" aria-pressed="false">1行表示</button><button id="tlForceSave" type="button" hidden>下書きを照合</button></div>
   <nav><a href="https://plzsayyes3.github.io/taskliner_taskchute-line/master.html" target="_blank" rel="noopener">Master ↗</a><a href="https://plzsayyes3.github.io/taskliner_taskchute-line/repeat.html" target="_blank" rel="noopener">Repeat ↗</a></nav>
   <div class="tl-menu-actions"><button id="tlMasterPull" type="button">Master Pull</button><button id="tlGenerate" type="button">Repeatから生成</button><button id="tlRepeatNew" type="button">新規Repeat</button><button id="tlTecho" type="button">手帳からインポート</button></div>
   <form id="tlRepeatForm" class="tl-repeat-form" hidden>
@@ -33,12 +36,15 @@ export default `
   <label>表示テーマ<select id="tlTheme"><option value="soft">Dusty Blue</option><option value="terminal">Terminal</option></select></label>
   <details><summary>GitHub同期設定</summary><label>Repository<input id="tlRepo" autocomplete="off"></label><label>Branch<input id="tlBranch" autocomplete="off"></label><label>Folder<input id="tlFolder" autocomplete="off"></label><label>Token<input id="tlToken" type="password" autocomplete="off"></label><button id="tlConfigSave" type="button">設定を保存</button><hr><label>運用日の境目<select id="tlDayBoundaryHour"></select></label><button id="tlDayBoundaryReload" type="button">共有設定を再読込</button><button id="tlDayBoundarySave" type="button">運用日設定をGitHubへ保存</button><span id="tlDayBoundaryStatus" role="status"></span></details>
 </section>
-<p id="tlStatus" class="tl-status" role="status"></p>
+
 <section id="tlReconcile" class="tl-reconcile" hidden aria-labelledby="tlReconcileTitle">
   <h2 id="tlReconcileTitle">同期内容の確認</h2><p id="tlReconcileReason"></p>
   <div class="tl-reconcile-preview"><article><h3 id="tlReconcileLeftTitle">Markdown</h3><pre id="tlReconcileLeft"></pre></article><article><h3 id="tlReconcileRightTitle">JSON</h3><pre id="tlReconcileRight"></pre></article></div>
   <div class="tl-reconcile-actions"><button id="tlChooseJSON" type="button">JSONからMarkdownを作り直す</button><button id="tlChooseMarkdown" type="button">MarkdownをJSONへ取り込む</button><button id="tlChooseReload" type="button">最新を読み直す</button><button id="tlChooseKeep" type="button">下書きを保持</button></div>
 </section>
 <div class="tl-scroll"><div id="tlAppContent"></div></div>
+<button id="tlStatusBar" class="tl-status-bar" type="button" hidden aria-label="同期状態の詳細"><span id="tlSaveState" role="status" aria-live="polite"></span><span id="tlStatus"></span></button>
+<dialog id="tlStatusDialog"><h3>同期状態</h3><p id="tlStatusDetail"></p><button id="tlStatusClose" type="button">閉じる</button></dialog>
 <div id="tlNote" class="tl-note" hidden><header><strong id="tlNoteTitle"></strong><button id="tlNoteClose" type="button">閉じる</button></header><article id="tlNoteBody"></article></div>
 `;
+
