@@ -1,4 +1,4 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261218-jstfix1';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261220-parity';
 import {createNotebook} from './notebook.mjs?v=20261114-slimrails';
 import './layout.js?v=20261114-slimrails';
 
@@ -54,3 +54,4 @@ function createPlanner(ownerDocument){
   new ResizeObserver(draw).observe(element);
   return{element,attachTaskliner(){taskliner=mountTaskliner($('tasks'),{mode:'planner'});draw()},setVisible(value){visible=value;draw()},getDailyDate:daily.getDate};
 }
+

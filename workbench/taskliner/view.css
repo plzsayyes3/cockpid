@@ -62,3 +62,49 @@
     min-width:0;
   }
 }
+
+
+/* Compact native-parity layout. The pinned header and running card are in
+   the same scroll flow; the status strip reserves its own bottom row. */
+.tl-body .workspace,.tl-body .summary-line,.tl-body .toolbar-help{display:none!important}
+.tl-tools{justify-content:flex-end;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.tl-tools .tl-label{margin-right:auto}
+.tl-pinned{position:sticky;top:0;z-index:20;background:var(--bg);padding-bottom:3px}
+.tl-pinned .top{position:static}
+.tl-body .app{padding-bottom:8px!important}
+.tl-body .mobile-running-dock[hidden],.tl-body [hidden]{display:none!important}
+.tl-body .mobile-running-dock:not([hidden]){display:block!important;position:relative!important;inset:auto!important;padding:0 0 5px!important;z-index:auto!important;background:none}
+.tl-body .mobile-running-card{border:1px solid var(--accent);border-radius:10px;background:var(--panel);box-shadow:none}
+.tl-body .mobile-running-main{display:flex;align-items:center;gap:5px;padding:5px 6px;font:11px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-body .mobile-running-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:calc(13px * var(--tl-font,1));font-weight:750;margin:0}
+.tl-body .mobile-running-main>span,.tl-body .mobile-running-main>strong{flex:none;color:var(--text)}
+.tl-body .mobile-running-more{position:relative;flex:none}
+.tl-body .mobile-running-more summary{width:24px;min-height:24px;height:24px;padding:0;font-size:14px}
+.tl-body .mobile-running-menu{position:absolute;top:calc(100% + 4px);bottom:auto;right:0;z-index:30;width:min(240px,80vw);max-height:45vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:var(--shadow)}
+.tl-body .mobile-running-actions{display:flex;gap:4px;padding:0 5px 5px}
+.tl-body .mobile-running-actions button{white-space:nowrap;flex:1;min-width:0;min-height:30px;padding:3px 2px;font-size:10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.tl-body .mobile-running-actions #mobileFinishBtn{flex:0 0 auto;padding-inline:7px;background:var(--text);color:var(--panel)}
+.tl-body .mobile-running-actions button:disabled{opacity:.45}
+.tl-body .tasks{margin-top:0}
+.tl-body .tl-menu .add{padding:0!important;margin-bottom:10px;border:0!important;box-shadow:none!important;background:transparent!important}
+.tl-body .tl-menu .add-label{display:none}
+.tl-body .tl-menu .add-form{display:grid;grid-template-columns:minmax(0,1fr) 50px auto!important;gap:4px!important}
+.tl-body .tl-menu .add-form input{margin:0;min-height:32px;padding:4px;font-size:16px}
+.tl-body .tl-menu .add-form button{grid-column:auto!important;padding:3px 5px!important}
+.tl-body .tl-menu .toolbar{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:5px!important;margin:0 0 8px!important}
+.tl-body .tl-menu .section-menu,.tl-body .tl-menu .task-action-settings{position:static;width:100%;max-height:none;box-shadow:none;margin-bottom:8px}
+.tl-status-bar{flex:none;display:flex;align-items:center;gap:6px;min-width:0;width:100%;padding:3px max(10px,env(safe-area-inset-right,0px)) max(3px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));border:0;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:11px;line-height:1.3;text-align:left;white-space:nowrap}
+.tl-status-bar[hidden]{display:none!important}
+.tl-status-bar #tlSaveState{flex:none}
+.tl-status-bar #tlStatus{display:none;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tl-status-bar[data-alert=true] #tlStatus{display:block}
+.tl-status-bar[data-alert=true]{color:var(--danger)}
+#tlStatusDialog{width:min(420px,calc(100% - 24px));max-height:70vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:16px}
+#tlStatusDetail{white-space:pre-wrap;overflow-wrap:anywhere}
+.tl-compact .task:not(.task-selected){padding:4px 6px!important;align-items:center;gap:5px!important}
+.tl-compact .task:not(.task-selected) .task-main{display:flex;align-items:center;gap:6px;min-width:0}
+.tl-compact .task:not(.task-selected) .task-title-wrap{flex:1;min-width:0}
+.tl-compact .task:not(.task-selected) .task-meta{margin:0;flex:none;gap:3px;flex-wrap:nowrap;font-size:9px!important}
+.tl-compact .task:not(.task-selected) .status-btn{width:24px!important;height:24px!important;min-width:24px!important}
+@container taskliner (max-width:350px){.tl-body .mobile-running-main{gap:3px;font-size:10px}.tl-body .mobile-running-actions button{font-size:9px}.tl-compact .task:not(.task-selected) .task-meta{max-width:50%;overflow:hidden}}
+#tlStatusDialog .tl-reconcile{max-height:none;margin:8px 0;overflow:visible}
