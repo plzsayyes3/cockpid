@@ -63,3 +63,8 @@ nav button:focus-visible{outline:2px solid #59786c;outline-offset:-2px}
 .notebook nav button[aria-pressed="true"]::before{
  content:"";position:absolute;left:4px;top:0;bottom:0;width:3px;background:#587363;
 }
+
+
+/* The SP book has one shared index; do not reserve a second inner rail. */
+.notebook.indexed{grid-template-columns:minmax(0,1fr)}
+.notebook.indexed nav{display:none}

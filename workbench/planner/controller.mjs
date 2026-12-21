@@ -1,6 +1,6 @@
 import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261221-taskliner-v2-phase1';
-import {createNotebook} from './notebook.mjs?v=20261114-slimrails';
-import './layout.js?v=20261114-slimrails';
+import {createNotebook} from './notebook.mjs?v=20261221-sp-index';
+import './layout.js?v=20261221-sp-index';
 
 let instance;
 export function mount(container){
@@ -11,11 +11,64 @@ export function mount(container){
 function createPlanner(ownerDocument){
   const element=ownerDocument.createElement('div');element.dataset.planner='native';element.style.cssText='height:100%;min-height:0';
   const root=element.attachShadow({mode:'open'});
-  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261114-slimrails',import.meta.url)}"><div class="planner" aria-label="システム手帳"><section class="planner-panel" data-side="tasks" aria-label="タスクのページ"><div class="page-content" id="tasks"></div><button class="page-band" id="taskBand" type="button" aria-label="タスクを大きく開く" aria-expanded="false"><span>タスク</span><span aria-hidden="true">‹</span></button></section><section class="planner-panel" data-side="memo" aria-label="メモのページ"><div class="page-content" id="memo"></div><button class="page-band" id="memoBand" type="button" aria-label="メモを大きく開く" aria-expanded="false"><span>メモ</span><span aria-hidden="true">›</span></button></section></div>`;
+  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261221-sp-index',import.meta.url)}"><div class="planner" aria-label="システム手帳"><section class="planner-panel" data-side="tasks" aria-label="タスクのページ"><div class="page-content" id="tasks"></div><button class="page-band" id="taskBand" type="button" aria-label="タスクを大きく開く" aria-expanded="false"><span>タスク</span><span aria-hidden="true">‹</span></button></section><section class="planner-panel" data-side="memo" aria-label="メモのページ"><div class="page-content" id="memo"></div><button class="page-band" id="memoBand" type="button" aria-label="メモを大きく開く" aria-expanded="false"><span>メモ</span><span aria-hidden="true">›</span></button></section></div>`;
   const $=id=>root.getElementById(id),book=root.querySelector('.planner'),panels=[...root.querySelectorAll('.planner-panel')];
-  const daily=createNotebook($('memo'));let taskliner=null,visible=false,focus='tasks',composing=false,pendingFocus=null;
+  const layout=globalThis.DuoPlannerLayout,view=ownerDocument.defaultView;
+  const spQuery=view.matchMedia('(max-width: '+layout.SP_MAX_WIDTH+'px)');
+  const rail=ownerDocument.createElement('nav');rail.className='planner-index';rail.hidden=true;rail.setAttribute('aria-label','手帳のインデックス');
+  const indexButtons=ownerDocument.createElement('div');indexButtons.className='index-pages';rail.append(indexButtons);
+  const extraPanels=new Map();
+  for(const page of layout.pages){
+    const button=ownerDocument.createElement('button');button.type='button';button.dataset.page=page.id;button.setAttribute('aria-label',page.label);
+    const icon=ownerDocument.createElement('span');icon.className='index-icon';icon.setAttribute('aria-hidden','true');icon.textContent=page.icon;
+    const label=ownerDocument.createElement('span');label.className='index-label';label.textContent=page.label;button.append(icon,label);
+    (page.id==='display'?rail:indexButtons).append(button);
+    button.onclick=()=>switchIndex(page.id);
+    if(page.src){const panel=ownerDocument.createElement('section');panel.className='planner-panel index-external';panel.dataset.side=page.side;panel.hidden=true;panel.setAttribute('aria-label',page.label);book.append(panel);extraPanels.set(page.id,panel)}
+  }
+  book.append(rail);
+  const daily=createNotebook($('memo'));let taskliner=null,visible=false,focus='tasks',composing=false,pendingFocus=null,pendingIndex=null,indexed=false,indexTab='write',desktopMemoMode='write';
   try{focus=localStorage.getItem('cockpid.planner.focus.v1')==='memo'?'memo':'tasks'}catch{}
+  try{indexTab=layout.page(localStorage.getItem('cockpid.planner.sp-page.v1')).id}catch{}
+  function showIndexPage(page){
+    if(page.side==='memo'&&daily.getMode()!==page.id)daily.setMode(page.id);
+    if(page.src&&visible){
+      const panel=extraPanels.get(page.id);
+      if(!panel.firstChild){const frame=ownerDocument.createElement('iframe');frame.title=page.label;frame.src=new URL(page.src,import.meta.url).href;panel.append(frame)}
+    }
+  }
+  function switchIndex(id){
+    if(!spQuery.matches)return;
+    const next=layout.page(id).id;
+    if(composing||daily.isComposing()){pendingIndex=next;(root.activeElement?.shadowRoot?.activeElement||root.activeElement)?.blur();return}
+    indexTab=next;try{localStorage.setItem('cockpid.planner.sp-page.v1',next)}catch{}draw();
+  }
+  function ensureTaskliner(){if(taskliner?.element.parentNode!==$('tasks'))taskliner=mountTaskliner($('tasks'),{mode:'planner'})}
+  function drawIndex(){
+    const page=layout.page(indexTab);
+    book.dataset.mode='index';book.dataset.focus=page.side;book.style.gridTemplateColumns='minmax(0,1fr) 56px';
+    daily.setIndexed(true);rail.hidden=false;
+    showIndexPage(page);
+    if(visible&&page.side==='tasks')ensureTaskliner();
+    for(const panel of panels){
+      const active=panel.dataset.side===page.side,content=panel.querySelector('.page-content');
+      panel.hidden=!active;panel.classList.remove('collapsed');content.inert=!active;content.setAttribute('aria-hidden',String(!active));panel.querySelector('.page-band').hidden=true;
+    }
+    for(const [id,panel] of extraPanels){panel.hidden=id!==page.id;panel.inert=id!==page.id}
+    for(const button of rail.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.page===page.id));
+    taskliner?.setVisible(visible&&page.side==='tasks');daily.setVisible(visible&&page.side==='memo');
+  }
   function draw(){
+    if(spQuery.matches){
+      if(!indexed){desktopMemoMode=daily.getMode();indexed=true}
+      drawIndex();return;
+    }
+    if(indexed){indexed=false;daily.setIndexed(false);if(daily.getMode()!==desktopMemoMode)daily.setMode(desktopMemoMode)}
+    rail.hidden=true;
+    for(const panel of panels)panel.hidden=false;
+    for(const panel of extraPanels.values()){panel.hidden=true;panel.inert=true}
+
+    if(visible)ensureTaskliner();
     const width=element.getBoundingClientRect().width;
     const state=globalThis.DuoPlannerLayout.layout(width,focus);
     taskliner?.setVisible(visible&&state.collapsed!=='tasks');daily.setVisible(visible&&state.collapsed!=='memo');
@@ -41,10 +94,11 @@ function createPlanner(ownerDocument){
   }
   $('taskBand').onclick=()=>switchPage('tasks');$('memoBand').onclick=()=>switchPage('memo');
   root.addEventListener('compositionstart',()=>{composing=true});
-  root.addEventListener('compositionend',()=>{composing=false;if(pendingFocus){const side=pendingFocus;pendingFocus=null;queueMicrotask(()=>switchPage(side))}});
+  root.addEventListener('compositionend',()=>{composing=false;if(pendingIndex){const next=pendingIndex;pendingIndex=null;queueMicrotask(()=>switchIndex(next))}if(pendingFocus){const side=pendingFocus;pendingFocus=null;queueMicrotask(()=>switchPage(side))}});
   root.addEventListener('focusin',event=>{
+    if(indexed)return;
     const panel=event.composedPath().find(node=>node?.classList?.contains('planner-panel'));
-    if(panel&&!panel.classList.contains('collapsed')&&focus!==panel.dataset.side)setFocus(panel.dataset.side);
+    if(panel&&panels.includes(panel)&&!panel.classList.contains('collapsed')&&focus!==panel.dataset.side)setFocus(panel.dataset.side);
   });
   root.addEventListener('keydown',event=>{
     event.stopPropagation();
@@ -52,7 +106,8 @@ function createPlanner(ownerDocument){
   });
   // Only width participates in layout. Viewport height is handled by the outer app shell.
   new ResizeObserver(draw).observe(element);
-  return{element,attachTaskliner(){taskliner=mountTaskliner($('tasks'),{mode:'planner'});draw()},setVisible(value){visible=value;draw()},getDailyDate:daily.getDate};
+  spQuery.addEventListener('change',draw);
+  return{element,attachTaskliner(){if(!spQuery.matches||indexTab==='tasks')ensureTaskliner();draw()},setVisible(value){visible=value;draw()},getDailyDate:daily.getDate};
 }
 
 

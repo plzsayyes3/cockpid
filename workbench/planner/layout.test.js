@@ -12,3 +12,14 @@ test('narrow layout keeps tasks left and memo right with 40px visual switch band
 test('invalid initial widths use compact mode without changing the remembered focus',()=>{
  const {layout}=require(file);assert.equal(layout(0,'memo').focus,'memo');assert.equal(layout(NaN).mode,'compact');
 });
+
+test('SP book uses the Workbench 720px boundary, independent of keyboard height or panel calibration',()=>{
+ const {indexedLayout}=require(file);for(const width of [320,390,466,678,720])assert.equal(indexedLayout(width),true);
+ for(const width of [0,721,1024,1440])assert.equal(indexedLayout(width),false);
+});
+test('SP index order preserves native memo and TaskLiner pages, with only existing app URLs embedded',()=>{
+ const {pages,page}=require(file);assert.deepEqual(pages.map(p=>p.id),['write','inbox','daily','calendar','tasks','onhand','cards','display']);
+ assert.deepEqual(pages.filter(p=>p.src).map(p=>p.id),['calendar','onhand','cards']);
+ assert.equal(page('tasks').side,'tasks');assert.equal(page('tasks').src,undefined);
+ assert.equal(page('write').side,'memo');assert.equal(page('invalid').id,'write');
+});
