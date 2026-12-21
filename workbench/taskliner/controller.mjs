@@ -90,7 +90,7 @@ function createInstance(ownerDocument){
       bar.dataset.tone=view.tone;bar.dataset.alert=String(view.tone==='alert');
       time.textContent=view.tone==='current'&&v2VerifiedAt?new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo',hourCycle:'h23'}).format(v2VerifiedAt):'';
       time.hidden=!time.textContent;
-      $('tlStatusDetail').textContent=[view.label,time.textContent?'最終確認: '+time.textContent+' (JST)':'',v2Panel.querySelector('#tlV2Message')?.textContent,pending.length?'端末に保持した変更はSyncで再送できます。':''].filter(Boolean).join('\\n');
+      $('tlStatusDetail').textContent=[view.label,time.textContent?'最終確認: '+time.textContent+' (JST)':'',v2Panel.querySelector('#tlV2Message')?.textContent,pending.length?'端末に保持した変更はSyncで再送できます。':''].filter(Boolean).join('\n');
       return;
     }
     const state=$('tlSaveState').dataset.state||'',date=app?.getDate(),dirty=!!(date&&sync.isDirty(date));
