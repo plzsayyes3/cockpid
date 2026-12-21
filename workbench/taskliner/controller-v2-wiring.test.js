@@ -66,3 +66,11 @@ test('V2 omits redundant header and keeps routine feedback in status details',()
   assert.match(source,/id="tlV2Message"[^>]*hidden/);
   assert.match(source,/message\.hidden=!text\|\|!/);
 });
+
+test('V2 morning preparation runs on opening and on operational date rollover',()=>{
+  assert.match(source,/function prepareV2Morning\(/);
+  assert.match(source,/tokyoMorningDate\(\)/);
+  assert.match(source,/session\.prepareDay\(date,/);
+  assert.match(source,/extractDateTasks\(file\.text,date\)/);
+  assert.match(source,/checkV2MorningOnOpen\(\)/);
+});

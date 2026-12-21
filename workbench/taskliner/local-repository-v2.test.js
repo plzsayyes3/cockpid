@@ -13,8 +13,8 @@ const localStore = () => {
   const map = new Map();
   return { get: async key => structuredClone(map.get(key)), list: async prefix => structuredClone([...map].filter(([key]) => key.startsWith(prefix))), compareAndSet: async (key, rev, next) => { if ((map.get(key)?.revision ?? null) !== rev) return false; map.set(key,structuredClone(next)); return true; } };
 };
-function fixture(){
-  let calls=0, head='remote-1', remoteFiles=structuredClone(bundle), offline=false, beforeCommit;
+function fixture({missing=false}={}){
+  let calls=0, head='remote-1', remoteFiles=missing?{}:structuredClone(bundle), offline=false, beforeCommit;
   const map=new Map(), storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)};
   const remote={readFiles:async()=>{calls++;if(offline)throw Error('offline');return{headSHA:head,files:structuredClone(remoteFiles)}},commitV2Changes:async({expectedHead,files})=>{calls++;if(offline)throw Error('offline');assert.equal(expectedHead,head);if(beforeCommit)await beforeCommit();for(const [path,text] of Object.entries(files))remoteFiles[path]={text};head=crypto.randomUUID();return{commitSHA:head}}};
   const store=localStore(), open=()=>createLocalRepositoryV2({remote,store,namespace:'repo/main'}), session=repository=>createDailySessionV2({repository,storage,now:()=>new Date('2026-12-21T01:00:00Z')});
@@ -58,4 +58,14 @@ test('undo refuses a stale snapshot after another task edit',async()=>{
   await session.update(date,second,{title:'later change'});
   await assert.rejects(session.undo(date,before,after),/元に戻せません/);
   assert.equal(session.current().daily.tasks[1].title,'later change');
+});
+
+test('morning prepares and syncs a missing day with no existing GitHub daily file',async()=>{
+  const f=fixture({missing:true}),repo=f.open(),s=f.session(repo);
+  assert.equal((await s.load(date)).status,'missing');
+  await s.prepareDay(date,()=>({daily:{schemaVersion:2,operationalDate:date,tasks:[task(first,'morning','a')]},added:1}));
+  assert.equal(s.current().daily.tasks[0].title,'morning');
+  await repo.sync(date);
+  assert.equal(f.remoteDaily().tasks[0].title,'morning');
+  assert.equal(f.remoteLog().events.length,0);
 });

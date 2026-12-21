@@ -68,8 +68,10 @@ function groupFor(paths) {
 function mergeDay(date, base, local, remote) {
   const paths = dailyV2Paths(date);
   const b = textOf(base, paths.daily), l = textOf(local, paths.daily), r = textOf(remote, paths.daily);
-  if (!b || !l || !r) throw conflict('日次データが移動または削除されています。端末の記録を保持しています。');
-  const daily = mergeDailyV2({ base: decodeDailyV2(b, date), local: decodeDailyV2(l, date), remote: decodeDailyV2(r, date) });
+  if (!l || (b && !r)) throw conflict('日次データが移動または削除されています。端末の記録を保持しています。');
+  if (!b && !r) return local;
+  const baseDay=b?decodeDailyV2(b,date):{schemaVersion:2,operationalDate:date,tasks:[]};
+  const daily = mergeDailyV2({ base: baseDay, local: decodeDailyV2(l,date), remote: decodeDailyV2(r,date) });
   const log = files => textOf(files, paths.log) ? decodeExecutionLogV2(textOf(files, paths.log), date) : emptyLog(date);
   const baseLog = log(base), localLog = log(local), remoteLog = log(remote);
   // An undo may remove previously synced events. Only accept a deletion if
