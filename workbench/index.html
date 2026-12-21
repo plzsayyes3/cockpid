@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f1f0eb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f1f0eb'/%3E%3Cpath d='M42 21a16 16 0 1 0 0 22' fill='none' stroke='%23292924' stroke-width='6' stroke-linecap='square'/%3E%3C/svg%3E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/workbench-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/workbench-favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="./icons/workbench-favicon-16.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>作業台 — Workbench</title>
+<link rel="stylesheet" href="workbench.css?v=20261122-duo-overlay1">
+<link rel="stylesheet" href="hp-bar.css?v=20261001-mp1">
+<style>body.wb-hide-hpmp .hp-dock,body.wb-hide-hpmp .mp-dock{display:none!important}</style>
+<script>try{if(localStorage.getItem("cockpid.workbench.hpmp.visible.v1")==="false")document.documentElement.classList.add("wb-hide-hpmp")}catch(_){}</script>
+<style>html.wb-hide-hpmp .hp-dock,html.wb-hide-hpmp .mp-dock{display:none!important}</style>
+<link rel="stylesheet" href="drawer.css?v=20260924-project-memo2">
+<link rel="stylesheet" href="home-final.css?v=20261202-stack">
+<script>document.write(`<link rel="stylesheet" href="home-refinement.css?cb=${Date.now()}">`);</script>
+<link rel="stylesheet" href="year-ring.css?v=20261214-2">
+<link rel="stylesheet" href="today-movement.css">
+<link rel="stylesheet" href="resident.css?v=20260929-rady-click-sprite1">
+<link rel="stylesheet" href="token-settings.css">
+<link rel="stylesheet" href="planner-shell.css?v=20261114-tapfix">
+<link rel="stylesheet" href="system-settings.css">
+<link rel="stylesheet" href="memo-inbox.css">
+<link rel="stylesheet" href="../zen-memo.css">
+<style>
+:root{--line:rgba(52,50,45,.12);--line-2:#cfcac0;--green:#6d786e;--text:#292924}
+.today-object .anytime-item,.today-object .timeline-event-title{filter:grayscale(1) saturate(0)}
+.app-frame-actions{display:flex;align-items:center;gap:7px}.app-frame-actions .ghost-btn{font:700 8px/1 ui-monospace,monospace;letter-spacing:.05em}
+.drawer-backdrop{background:rgba(42,40,35,.18)!important;z-index:110!important}.drawer{background:#f8f7f2!important;color:var(--ink)!important;border-left:0!important;box-shadow:-18px 0 45px rgba(30,28,24,.16)!important;z-index:111!important}.drawer-head{border-bottom:1px solid var(--line)!important}.drawer-head strong{color:var(--ink)!important}.drawer textarea,.token-box input{background:#fff!important;color:var(--ink)!important;border:1px solid #d7d3ca!important}.token-box{border-color:var(--line)!important}.btn{border:0;border-radius:6px;background:#e9e7e0;color:var(--ink);padding:7px 9px;cursor:pointer;font:700 8px ui-monospace,monospace}.btn.primary{background:var(--ink);color:#faf9f5}.small,.drawer-status,.zen-hint,.token-box label{color:var(--muted)!important}
+.memo-area-route{border:0;border-radius:6px;background:#dce8f4;color:#315d91;padding:7px 9px;cursor:pointer;font:700 8px ui-monospace,monospace}.memo-area-route-panel{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px;padding:7px;border:1px solid #c9d8e6;border-radius:6px;background:#f5f9fd;color:#315d91;font:700 8px ui-monospace,monospace}.memo-area-route-panel[hidden]{display:none}.memo-area-route-panel button{border:1px solid #b8cbe0;border-radius:999px;background:#fff;color:#315d91;padding:5px 8px;cursor:pointer;font:inherit}.memo-area-route-label{letter-spacing:.08em}
+</style>
+<link rel="stylesheet" href="adaptive-layout.css?v=20261107-stable-mobile-capture">
+<link rel="stylesheet" href="dock-accordion.css?v=20261112-quiet-more">
+<link rel="stylesheet" href="duo-side-dock.css?v=20261114-side-rail">
+<style>
+.timeline-home-object{min-height:0!important;min-width:0}
+html.wb-hide-timeline .timeline-home-object{display:none!important}
+html.wb-hide-timeline .capture-object{min-height:clamp(340px,58vh,680px)}
+html.wb-hide-timeline .desk>.movement-object{grid-row:2}
+html.wb-hide-timeline .calendar-news-grid>.news-object{grid-row:3}
+.timeline-home-controls{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap;justify-content:flex-end}
+.timeline-home-zoom-group{display:flex;align-items:center;gap:8px;min-width:0;flex:1 0 100%;order:2}
+.timeline-home-zoom{flex:1;min-width:0;width:100%;height:24px;accent-color:#777d77;cursor:pointer}
+.timeline-home-zoom-group label{font:700 8px/1 ui-monospace,monospace;color:#89857d}
+.timeline-home-zoom-group output{min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:720px){.timeline-home-object .calendar-head{flex-wrap:wrap}.timeline-home-controls{width:100%;justify-content:space-between}.timeline-home-zoom{width:100%}}
+.timeline-home-height-label,.timeline-home-controls output{font:700 8px/1 ui-monospace,monospace;color:#89857d;white-space:nowrap}
+.timeline-home-height{width:clamp(65px,9vw,130px);height:18px;accent-color:#777d77;cursor:pointer}
+.timeline-home-open{font-size:15px;padding:0 6px}
+.timeline-home-today{font:700 9px/1 ui-monospace,monospace;min-height:28px;padding:0 8px;white-space:nowrap}
+.timeline-home-today:disabled{opacity:.45;cursor:default}
+.timeline-home-frame-wrap{height:var(--timeline-home-height,260px);min-height:0;overflow:hidden;margin-top:12px;border-radius:8px;background:#faf9f5}
+.timeline-home-frame-wrap iframe{display:block;width:100%;height:100%;border:0}
+.timeline-home-hint{margin-top:7px;color:#918d86;font:8px/1.4 ui-monospace,monospace}
+@media(max-width:720px){.timeline-home-height-label{display:none}.timeline-home-height{width:68px}.timeline-home-frame-wrap{height:var(--timeline-home-height,300px)}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand-wrap"><div class="brand-row"><div class="brand">作業台</div><div class="system-status" role="toolbar" aria-label="作業台ステータス"><span class="status-icon status-techo" title="Techo · LIVE" aria-label="Techo live"><span></span><span></span><span></span></span><span class="status-icon status-analysis" title="Analysis · ON" aria-label="Analysis on"><span></span></span><button class="status-planner" id="plannerOpen" data-app="planner" type="button" title="システム手帳" aria-label="システム手帳を開く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5c3-.8 6-.2 9 1.5 3-1.7 6-2.3 9-1.5v15c-3-.8-6-.2-9 1.5-3-1.7-6-2.3-9-1.5zM12 6v15"/></svg></button><button class="status-board" data-app="cards" type="button" title="カード / スクショとIdea" aria-label="カード / スクショとIdea">▦</button><button class="status-board" data-app="board" type="button" title="Board" aria-label="Board">B</button><button class="status-mail" id="mailOpen" type="button" title="Mail" aria-label="Mail"><span class="mail-glyph" aria-hidden="true"></span><b class="mail-count" id="mailUnread" hidden>0</b></button><button class="status-icon status-mic" data-app="stan" type="button" title="Stan / 音声入力" aria-label="Stan / 音声入力"><span aria-hidden="true"></span></button><button class="status-icon status-keyboard" data-app="keyboard" type="button" title="Keyboard / 薙刀式練習" aria-label="Keyboard / 薙刀式練習"><span aria-hidden="true"></span></button><button class="status-icon status-system" id="systemOpen" type="button" title="Settings" aria-label="Settings"><span></span></button></div></div><small class="brand-sub">WORKBENCH / UNDER CONSTRUCTION</small></div>
+    <div class="now"><div id="todayDate">----年--月--日</div><small id="todayTime">--:--</small></div>
+  </header>
+  <main class="desk">
+    <section class="object capture-object" aria-labelledby="captureHeading"><div class="object-label" id="captureHeading">PUT ANYTHING HERE</div><div class="capture-viewport"><textarea id="captureText" aria-labelledby="captureHeading" placeholder="まだ分類しない。思いついたまま置く……"></textarea></div><div class="capture-actions"><div class="capture-help"><span class="quiet">Ctrl / ⌘ + Enter で 00_inbox へ直接保存</span><span class="capture-help-note">思いついたまま、まず置く</span></div><div class="capture-buttons"><button class="capture-mode-btn" id="captureModeBtn" type="button" aria-label="半角RAW入力に切り替え" aria-pressed="false" title="Ctrl + Space で切り替え">通常 / RAW</button><button class="action-btn" id="captureBtn" type="button" aria-label="メモを保存">机に置く</button></div></div></section>
+    <section class="object movement-object" aria-label="ON HAND"><div class="movement-head"><span class="movement-title">ON HAND</span><div class="movement-tools"><span class="movement-source" id="movementDate" role="status" aria-live="polite">7 DAYS · ANALYSIS …</span><button class="movement-random" id="movementRandom" type="button">↻ RANDOM</button></div></div><div class="movement-grid"><article class="movement-col"><div class="movement-col-head"><span>Task</span><b id="moveDoCount">—</b></div><div class="movement-items movement-loading" id="moveDoItems"><div class="movement-item"><span></span><span class="movement-item-body"><span class="movement-item-title">読み込み中…</span></span></div></div></article><article class="movement-col"><div class="movement-col-head"><span>Check</span><b id="moveCheckCount">—</b></div><div class="movement-items movement-loading" id="moveCheckItems"><div class="movement-item"><span></span><span class="movement-item-body"><span class="movement-item-title">読み込み中…</span></span></div></div></article><article class="movement-col"><div class="movement-col-head"><span>Keep</span><b id="moveThinkCount">—</b></div><div class="movement-items movement-loading" id="moveThinkItems"><div class="movement-item"><span></span><span class="movement-item-body"><span class="movement-item-title">読み込み中…</span></span></div></div></article></div></section>
+    <div class="calendar-news-grid"><section class="object today-object timeline-home-object"><div class="object-head calendar-head"><div class="calendar-title"><span class="object-label">CALENDAR / TIMELINE 2</span><a class="calendar-external" href="https://calendar.google.com/calendar/u/0/r/week" target="_blank" rel="noopener noreferrer" aria-label="Google カレンダーを開く" title="Google Calendar"><span aria-hidden="true">↗</span></a></div><div class="timeline-home-controls"><div class="timeline-home-zoom-group"><label for="timelineHomeZoom">SCALE</label><input id="timelineHomeZoom" class="timeline-home-zoom" type="range" min="0" max="100" step="0.1" value="62" disabled aria-label="タイムラインのズーム"><output id="timelineHomeZoomValue" for="timelineHomeZoom">62</output></div><label for="timelineHomeHeight" class="timeline-home-height-label">HEIGHT</label><input id="timelineHomeHeight" class="timeline-home-height" type="range" min="180" max="480" step="10" value="260" aria-label="タイムラインの表示高さ"><output id="timelineHomeHeightValue" for="timelineHomeHeight">260px</output><button id="timelineHomeToday" class="date-btn timeline-home-today" type="button" disabled aria-label="今日の日付へ移動" title="今日へ移動">TODAY</button><button class="date-btn timeline-home-open" type="button" data-app="calendar" aria-label="カレンダー全画面を開く" title="全画面で開く">⤢</button></div></div><div class="timeline-home-frame-wrap"><div id="timelineHomeMount" style="height:100%"></div></div><div id="todayList" hidden aria-hidden="true"></div><div class="timeline-home-hint">スクロールで日付移動 · SCALE / 2本指でズーム</div></section><section class="object news-object year-ring-object" id="yearRingHome" aria-label="年輪日記"><div class="object-head"><span class="object-label">YEAR RINGS / 年輪</span><span class="object-no">04</span></div><div class="yr-nav"><button type="button" id="yrPrev" aria-label="前日">‹</button><div class="yr-date-wrap"><div class="yr-day" id="yrDay"></div><input class="yr-date" type="date" id="yrDate" aria-label="日付選択"></div><button type="button" id="yrNext" aria-label="翌日">›</button></div><div class="yr-tools"><button type="button" id="yrToday">今日</button><button type="button" id="yrRefresh">索引更新</button></div><div class="yr-list" id="yrList"></div><div id="yrStatus" class="yr-status" role="status" aria-live="polite">記録の索引を準備中…</div></section></div>
+  </main>
+</div>
+<div class="mp-dock" aria-label="現在のMP">
+  <button class="mp-compact" id="mpCompact" type="button" aria-label="MPを記録">
+    <span class="mp-track" aria-hidden="true"><span class="mp-ghost" id="mpCompactGhost"></span><span class="mp-fill" id="mpCompactCurrent"></span></span>
+  </button>
+</div>
+<div class="hp-dock" aria-label="現在のHP">
+  <button class="hp-compact" id="hpCompact" type="button" aria-label="HPを記録">
+    <span class="hp-track" aria-hidden="true"><span class="hp-ghost" id="hpCompactGhost"></span><span class="hp-fill" id="hpCompactCurrent"></span></span>
+  </button>
+</div>
+<nav class="dock" id="appDock" aria-label="Workbench apps">
+  <div class="dock-extra" id="dockExtra" aria-label="追加アプリ" aria-hidden="true" inert></div>
+  <button class="dock-toggle" id="dockToggle" type="button" aria-expanded="false" aria-controls="dockExtra" aria-label="追加メニューを開く"><span class="dock-toggle-symbol" aria-hidden="true">⌃</span><span class="dock-toggle-label">More</span></button>
+  <div class="dock-primary" id="dockPrimary" aria-label="常設アプリ">
+    <button class="app-btn" data-app="calendar" type="button" aria-label="Calendar (1)"><span class="dock-top"><b class="dock-key">1</b><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3.5v3M17 3.5v3M3.5 9h17M8 13h2M14 13h2M8 17h2"/></svg></span><span class="dock-label">Calendar</span></button>
+    <button class="app-btn" data-app="tasks" type="button" aria-label="Tasks (2)"><span class="dock-top"><b class="dock-key">2</b><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l2.3 2.3L16 8.8"/></svg></span><span class="dock-label">Tasks</span></button>
+    <button class="app-btn" data-app="zen" type="button" aria-label="Zen (3)"><span class="dock-top"><b class="dock-key">3</b><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10l4 4V20H5zM15 4.5V9h4"/><path d="M8 16l6.8-6.8 1.8 1.8L9.8 17.8 7 18.5z"/></svg></span><span class="dock-label">Zen</span></button>
+    <button class="app-btn" data-app="cards" type="button" aria-label="Cards (4)"><span class="dock-top"><b class="dock-key">4</b><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h7"/></svg></span><span class="dock-label">Cards</span></button>
+    <button class="app-btn" data-app="formysons" type="button" aria-label="For My Sons (5)"><span class="dock-top"><b class="dock-key">5</b><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7M6.5 9.5V19.5h11V9.5"/><path d="M12 17.2l-2.4-2.3a1.5 1.5 0 0 1 2.4-1.8 1.5 1.5 0 0 1 2.4 1.8z"/></svg></span><span class="dock-label">For My Sons</span></button>
+  </div>
+</nav>
+<section class="hp-sheet" id="hpSheet" aria-hidden="true">
+  <button class="hp-sheet-backdrop" id="hpSheetBackdrop" type="button" aria-label="HP編集を閉じる"></button>
+  <div class="hp-panel" role="dialog" aria-modal="true" aria-labelledby="hpEditorTitle">
+    <div class="hp-panel-head"><span class="hp-panel-title" id="hpEditorTitle">HP</span><button class="hp-close" id="hpClose" type="button">CLOSE</button></div>
+    <div class="hp-editor">
+      <div class="hp-editor-track" aria-hidden="true"><span class="hp-ghost" id="hpEditorGhost"></span><span class="hp-preview" id="hpPreview"></span></div>
+      <input class="hp-range" id="hpRange" type="range" min="0" max="1000" step="1" value="500" aria-label="HPの位置">
+    </div>
+    <div class="hp-panel-foot"><span class="hp-status" id="hpStatus">TOUCH THE BAR</span><button class="hp-save" id="hpSave" type="button">SAVE</button></div>
+  </div>
+</section>
+<section class="mp-sheet" id="mpSheet" aria-hidden="true">
+  <button class="mp-sheet-backdrop" id="mpSheetBackdrop" type="button" aria-label="MP編集を閉じる"></button>
+  <div class="mp-panel" role="dialog" aria-modal="true" aria-labelledby="mpEditorTitle">
+    <div class="mp-panel-head"><span class="mp-panel-title" id="mpEditorTitle">MP</span><button class="mp-close" id="mpClose" type="button">CLOSE</button></div>
+    <div class="mp-editor">
+      <div class="mp-editor-track" aria-hidden="true"><span class="mp-ghost" id="mpEditorGhost"></span><span class="mp-preview" id="mpPreview"></span></div>
+      <input class="mp-range" id="mpRange" type="range" min="0" max="1000" step="1" value="500" aria-label="MPの位置">
+    </div>
+    <div class="mp-panel-foot"><span class="mp-status" id="mpStatus">TOUCH THE BAR</span><button class="mp-save" id="mpSave" type="button">SAVE</button></div>
+  </div>
+</section>
+<section class="app-window" id="appWindow" aria-hidden="true"><div class="app-frame"><div class="app-frame-head"><span class="app-title" id="appTitle">APP</span><div class="app-frame-actions"><button class="status-planner" id="plannerClose" type="button" title="通常の作業台へ" aria-label="手帳モードを終了" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5c3-.8 6-.2 9 1.5 3-1.7 6-2.3 9-1.5v15c-3-.8-6-.2-9 1.5-3-1.7-6-2.3-9-1.5zM12 6v15"/></svg></button><button class="ghost-btn" id="memoOpen" type="button">MEMO</button><button class="ghost-btn" id="appClose" type="button">CLOSE / ESC</button></div></div><div class="app-content" id="appContent"></div></div></section>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-label="Memo">
+  <div class="drawer-head"><strong>MEMO</strong><button class="btn" id="memoClose" type="button">CLOSE</button></div>
+  <div class="memo-tabs" role="tablist" aria-label="Memo mode"><button class="memo-tab active" id="memoCaptureTab" type="button" role="tab" aria-selected="true">CAPTURE</button><button class="memo-tab" id="memoInboxTab" type="button" role="tab" aria-selected="false">INBOX <span id="memoInboxCount">—</span></button></div>
+  <section class="memo-panel active" id="memoCapturePanel" role="tabpanel">
+    <div class="small">mynotebook の <b>00_inbox</b> に新規メモとして保存します。</div>
+    <textarea id="memoText" placeholder="ここにメモを書く……"></textarea>
+    <div class="drawer-foot"><span class="drawer-status" id="memoStatus">READY</span><button class="btn primary" id="memoSave" type="button">POST / CTRL+ENTER</button></div>
+    <div class="zen-hint">Ctrl + Enter で投稿。ファイル名: YYYYMMDDHHMMSSmmm.md</div>
+    <button class="btn token-toggle" id="tokenToggle" type="button">▸ 接続設定を表示</button>
+    <div class="token-settings" id="tokenSettings"><div class="token-box"><label>GITHUB FINE-GRAINED TOKEN</label><input id="tokenInput" type="password" autocomplete="off" placeholder="github_pat_…"><div class="small">作業台本体と同じ <b>zen-note-github-token</b> を使います。</div><button class="btn token-save" id="tokenSave" type="button">TOKENを保存</button></div></div>
+  </section>
+  <section class="memo-panel memo-inbox-panel" id="memoInboxPanel" role="tabpanel" hidden>
+    <div class="memo-inbox-head"><div><b>00_inbox</b><span>確認専用。処理は既存のObsidian運用で行います。</span></div><button class="btn" id="memoInboxRefresh" type="button">REFRESH</button></div>
+    <div class="memo-inbox-list" id="memoInboxList"><div class="memo-inbox-empty">Inboxを開くと読み込みます。</div></div>
+    <div class="memo-inbox-actions"><a class="btn" href="obsidian://open?vault=Notebook&amp;file=00_inbox">OPEN IN OBSIDIAN</a><a class="btn" href="https://github.com/plzsayyes3/mynotebook/tree/main/00_inbox" target="_blank" rel="noopener noreferrer">OPEN GITHUB</a></div>
+  </section>
+</aside>
+
+<div class="pet" id="pet" title="Resident"><div class="pet-say" id="petSay"></div><div class="pet-avatar" aria-hidden="true"></div><div class="pet-shadow"></div></div>
+
+<section class="token-modal" id="tokenModal" aria-hidden="true" aria-label="作業台 settings">
+  <div class="token-panel settings-panel" role="dialog" aria-modal="true" aria-labelledby="tokenPanelTitle">
+    <div class="token-panel-head"><div><div class="token-kicker">作業台 / SETTINGS</div><h2 id="tokenPanelTitle">Settings</h2></div><button class="token-close" id="tokenClose" type="button">CLOSE</button></div>
+    <div class="settings-layout">
+      <nav class="settings-nav" aria-label="Settings sections"><button class="settings-nav-btn active" type="button" data-settings-section="general">General</button><button class="settings-nav-btn" type="button" data-settings-section="paths">Paths / Data</button><button class="settings-nav-btn" type="button" data-settings-section="github">GitHub</button><button class="settings-nav-btn" type="button" data-settings-section="notifications">Notifications</button><button class="settings-nav-btn" type="button" data-settings-section="apps">Apps</button></nav>
+      <div class="settings-content">
+        <section class="settings-section active" data-settings-panel="general">
+          <div class="settings-section-kicker">GENERAL</div>
+          <h3>Workbench</h3>
+          <p>画面の幅と高さに合わせて、作業台の並び方とDockを自動調整します。</p>
+          <div class="display-settings" aria-label="表示の設定">
+            <div class="display-settings-head"><label for="uiSizeRange">UIサイズ</label><output id="uiSizeOutput" for="uiSizeRange">100%</output></div>
+            <input id="uiSizeRange" type="range" min="85" max="110" step="5" value="100" aria-label="作業台のUIサイズ">
+            <div class="display-settings-limits"><span>85% · 小さく</span><span>110% · 大きく</span></div>
+            <small>配置は自動のまま、パネルの余白・高さ・Dockのサイズを調整します。この端末だけに保存されます。</small>
+            <button id="uiSizeReset" type="button">標準の100%に戻す</button>
+          </div>
+          <div class="app-settings-list" style="margin-top:16px">
+            <div class="app-setting-row"><span class="app-setting-copy"><b>入力パフォーマンス診断</b><small>30秒の入力遅延・FPS・Long Taskを測定します。通常時は計測しません。</small></span><button id="wbPerfOpen" type="button">診断</button></div><div class="app-setting-row"><a href="performance-baseline.html" target="_blank" rel="noopener">独立入力テストを開く ↗</a></div>
+            <label class="app-setting-row" for="timelineHomeVisible"><span class="app-setting-copy"><b>HOME Timeline 2 表示</b><small>OFFで埋め込みの読み込み・描画を停止します。通常のカレンダーは利用できます（この端末だけに保存）</small></span><input id="timelineHomeVisible" type="checkbox" aria-label="HOME Timeline 2を表示"></label>
+            <label class="app-setting-row" for="yearRingVisible"><span class="app-setting-copy"><b>HOME 年輪日記 表示</b><small>OFFで索引・本文の読み込みを停止します（この端末だけに保存）</small></span><input id="yearRingVisible" type="checkbox" checked></label>
+            <label class="app-setting-row" for="hpmpVisible"><span class="app-setting-copy"><b>HP / MP 表示</b><small>作業台のHP・MPバーを表示する（この端末だけに保存）</small></span><input id="hpmpVisible" type="checkbox" checked aria-label="HP・MPバーを表示"></label>
+          </div>
+        </section>
+        <section class="settings-section" data-settings-panel="paths"><div class="settings-section-kicker">PATHS / DATA</div><h3>保存先</h3><p>今回は構造のみです。未接続の項目は既存ロジックを変更していません。</p><div class="path-list"><div class="path-row"><span>Daily Note folder</span><b>mynotebook / 01_Daily · YEAR RINGS</b></div><div class="path-row"><span>Inbox folder</span><b>mynotebook / 00_inbox</b></div><div class="path-row"><span>Short Memo destination</span><b>mynotebook / 00_inbox · CURRENT</b></div><div class="path-row"><span>Project root</span><b>AUTO · CANONICAL VIEW</b></div><div class="path-row"><span>TaskLiner data folder</span><b>NOT CONNECTED</b></div><div class="path-row"><span>HP log</span><b>my-storage-note / app-state/cockpid/hp</b></div><div class="path-row"><span>MP log</span><b>my-storage-note / app-state/cockpid/mp</b></div></div></section>
+        <section class="settings-section" data-settings-panel="github"><div class="settings-section-kicker">GITHUB</div><h3>Connection</h3><p class="token-copy">Workbenchが <b>my-storage-note</b> と <b>mynotebook</b> を読む・書くためのFine-grained tokenです。この端末のlocalStorageだけに保存します。</p><div class="token-field"><label for="workbenchTokenInput">GITHUB FINE-GRAINED TOKEN</label><div class="token-input-wrap"><input id="workbenchTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><button class="token-eye" id="tokenReveal" type="button">SHOW</button></div></div><div class="token-status" id="tokenStatus">TOKEN REQUIRED</div><div class="token-actions"><button class="token-btn danger" id="tokenClearWorkbench" type="button">REMOVE</button><button class="token-btn" id="tokenTest" type="button">TEST</button><button class="token-btn primary" id="tokenSaveWorkbench" type="button">SAVE &amp; RELOAD</button></div></section>
+        <section class="settings-section" data-settings-panel="notifications"><div class="settings-section-kicker">NOTIFICATIONS</div><h3>Status</h3><p>MailはヘッダーのStatusとして表示します。現在はAI Advice受信箱の未読件数を利用します。</p><div class="settings-note">通知方式そのものの設定は未実装です。</div></section>
+        <section class="settings-section" data-settings-panel="apps"><div class="settings-section-kicker">APPS</div><h3>App defaults</h3><p>作業台から開くAppの既定動作を設定します。</p><div class="app-settings-list"><label class="app-setting-row" for="mainZenSelect"><span class="app-setting-copy"><b>Main Zen</b><small>3 / Zen から直接開くモード</small></span><select id="mainZenSelect" aria-label="メインZENを選択"><option value="">ZENトップ</option><option value="v1/">v1 · パス指定エディタ</option><option value="v2/">v2 · タイプライター</option><option value="v2v/">v2v · 縦書きタイプライター</option><option value="v3/">v3 · AI漢字変換</option><option value="v4/">v4 · 自転車モード</option><option value="v5/">v5 · 縦書きストリーム</option><option value="v6/">v6 · コンバットノート</option><option value="v7/">v7 · 箇条書き</option><option value="v8/">v8 · 思考グラフ</option><option value="v9/">v9 · 大文字ジャーナル</option><option value="v10/">v10 · Flow</option></select></label><div class="app-setting-status" id="mainZenStatus">DEFAULT · v10</div></div><div class="settings-note">各ZEN画面の左端にあるホームボタンから、ZENトップへ戻って別モードを選べます。</div><div class="app-settings-list" style="margin-top:16px">
+  <div class="app-setting-row"><span class="app-setting-copy"><b>RAW → Gemini（保存時）</b><small>RAWかな入力は送信時にGeminiで漢字かな交じりに整形します。通常モードは直接保存。エラー時は原文を保持し未保存とします。</small></span></div>
+  <label class="app-setting-row" for="captureGeminiKey"><span class="app-setting-copy"><b>Gemini API Key</b><small>この作業台のブラウザにのみ保存します。Zen10とは別サイトのため自動共有されません。</small></span><input id="captureGeminiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" style="width:min(260px,100%);min-height:38px;padding:8px;border:1px solid #cfcac0;border-radius:6px;background:white;color:#292924"></label>
+  <label class="app-setting-row" for="captureGeminiModel"><span class="app-setting-copy"><b>Gemini Model</b></span><input id="captureGeminiModel" type="text" spellcheck="false" placeholder="gemini-3.6-flash" style="width:min(260px,100%);min-height:38px;padding:8px;border:1px solid #cfcac0;border-radius:6px;background:white;color:#292924"></label>
+  <button type="button" class="token-btn primary" id="captureGeminiSave">SAVE GEMINI SETTINGS</button>
+  <div class="app-setting-status" id="captureGeminiStatus" role="status" aria-live="polite">APIキー設定を確認中…</div>
+</div></section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="../prototype-common.js?v=20261125-images"></script>
+<script src="memo-route-model.js?v=20260923-area-branches"></script>
+<script src="../zen-memo.js?v=20260925-pj-assign-memo2"></script>
+<script src="workbench.js?v=20261203-input-light"></script>
+<script>
+(() => {
+  const slider = document.getElementById('timelineHomeHeight');
+  const panel = document.querySelector('.timeline-home-object');
+  const output = document.getElementById('timelineHomeHeightValue');
+  if (!slider || !panel || !output) return;
+  const key = 'cockpid.workbench.timeline2-height.v1';
+  let saved;
+  try { saved = Number(localStorage.getItem(key)); } catch (_) {}
+  const initial = Number.isFinite(saved) && saved >= 180 && saved <= 480 ? saved : (matchMedia('(max-width:720px)').matches ? 300 : 260);
+  const setHeight = value => {
+    const height = Math.max(180, Math.min(480, Math.round(Number(value) / 10) * 10));
+    slider.value = String(height);
+    panel.style.setProperty('--timeline-home-height', height + 'px');
+    output.value = height + 'px';
+  };
+  const mount = document.getElementById('timelineHomeMount');
+  const toggle = document.getElementById('timelineHomeVisible');
+  const visibleKey = 'cockpid.workbench.timeline2.visible.v2';
+  let frame = null;
+  const zoomSlider = document.getElementById('timelineHomeZoom');
+  const zoomOutput = document.getElementById('timelineHomeZoomValue');
+  const todayButton = document.getElementById('timelineHomeToday');
+  const origin = location.origin;
+  const requestState = () => frame?.contentWindow?.postMessage({type:'cockpid.timeline2.requestScale'}, origin);
+  if (zoomSlider && zoomOutput && origin !== 'null') {
+    window.addEventListener('message', event => {
+      if (!frame || event.origin !== origin || event.source !== frame.contentWindow) return;
+      const data = event.data;
+      if (data?.type !== 'cockpid.timeline2.scale' || !Number.isFinite(data.scale) || data.scale < 0 || data.scale > 100) return;
+      zoomSlider.value = String(data.scale);
+      zoomOutput.value = String(data.scale);
+      zoomSlider.disabled = false;
+      if (todayButton) todayButton.disabled = false;
+    });
+    todayButton?.addEventListener('click', () => {
+      frame?.contentWindow?.postMessage({type:'cockpid.timeline2.goToday'}, origin);
+    });
+    zoomSlider.addEventListener('input', () => {
+      zoomOutput.value = zoomSlider.value;
+      frame?.contentWindow?.postMessage({type:'cockpid.timeline2.setScale',scale:Number(zoomSlider.value)}, origin);
+    });
+  }
+  function readVisibility() {
+    try { return localStorage.getItem(visibleKey) === 'true'; } catch (_) { return false; }
+  }
+  function applyVisibility(visible) {
+    document.documentElement.classList.toggle('wb-hide-timeline', !visible);
+    if (toggle) toggle.checked = visible;
+    if (!visible) {
+      frame?.remove();
+      frame = null;
+      if (zoomSlider) zoomSlider.disabled = true;
+      if (todayButton) todayButton.disabled = true;
+      return;
+    }
+    if (!frame && mount) {
+      frame = document.createElement('iframe');
+      frame.id = 'timelineHomeFrame';
+      frame.title = 'Timeline 2 / 今日の予定';
+      frame.loading = 'lazy';
+      frame.addEventListener('load', requestState);
+      frame.src = 'calendar.html?embed=timeline2';
+      mount.appendChild(frame);
+    }
+  }
+  toggle?.addEventListener('change', () => {
+    try { localStorage.setItem(visibleKey, String(toggle.checked)); } catch (_) {}
+    applyVisibility(toggle.checked);
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === visibleKey) applyVisibility(readVisibility());
+  });
+  setHeight(initial);
+  applyVisibility(readVisibility());
+  slider.addEventListener('input', () => setHeight(slider.value));
+  slider.addEventListener('change', () => { try { localStorage.setItem(key, slider.value); } catch (_) {} });
+})();
+</script>
+<script src="hp-bar.js?v=20261001-mp1"></script>
+<script src="year-ring.js?v=20261214-2"></script>
+<script src="token-settings.js"></script>
+<script src="resident.js?v=20260929-rady-click-sprite1"></script>
+<script src="navigation.js"></script>
+<script src="planner/viewport.js?v=20261114-fit"></script>
+<script>document.write(`<script src="app-routing.js?v=20261201-extracted2&cb=${Date.now()}"><\/script>`);</script>
+<script src="duo-side-dock.js?v=20261114-folded-stable"></script>
+<script src="system-settings.js?v=20261117-hpmp-visibility1"></script>
+<script src="adaptive-layout.js?v=20261110-mobile-visible"></script>
+<script src="area-source-adapter.js?v=20260923-private-area-read1"></script>
+<script src="area-model.js"></script>
+<script src="memo-inbox.js?v=20261125-inbox-manager"></script>
+<script src="onhand-core.js?v=20260923-occurrence-boundary1"></script>
+<script src="onhand-shared-state.js?v=20260918-sync-race"></script>
+<script src="today-movement.js?v=20260923-occurrence-boundary1"></script>
+<script src="onhand-scheduling-bridge.js?v=20260918-bridge-review4"></script>
+<script src="onhand-issues.js?v=20261117-issue1"></script>
+<script>
+(() => {
+  const button = document.getElementById('wbPerfOpen');
+  if (!button) return;
+  button.addEventListener('click', () => {
+    if(document.getElementById('wbPerfPanel')) return;
+    if(button.disabled)return;
+    button.disabled=true;
+    const script=document.createElement('script');
+    script.src='performance-diagnostics.js?v=1';
+    script.onload=()=>{button.disabled=false;script.remove();};
+    script.onerror=()=>{button.disabled=false;script.remove();alert('診断機能を読み込めませんでした');};
+    document.body.append(script);
+  });
+})();
+</script>
+</body>
+</html>

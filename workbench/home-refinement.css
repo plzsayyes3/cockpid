@@ -1,0 +1,65 @@
+:root{
+  --home-line:rgba(52,50,45,.12);
+  --home-focus:rgba(184,102,93,.28);
+}
+
+.topbar{align-items:center;margin-bottom:22px}
+.brand-row{gap:12px}
+.brand{font-size:19px;letter-spacing:.1em}
+.brand-sub{margin-top:6px}
+.system-status{gap:6px;height:32px}
+.status-icon{min-width:32px;min-height:32px;border-radius:8px}
+.status-icon:hover,.status-icon:focus-visible,.status-board:hover,.status-board:focus-visible{background:rgba(235,232,223,.8);outline:0}
+.status-icon:focus-visible,.status-board:focus-visible,.status-mail:focus-visible,.action-btn:focus-visible,.movement-random:focus-visible,.date-btn:focus-visible{box-shadow:0 0 0 3px var(--home-focus)}
+.status-board{min-width:32px;min-height:32px;border-radius:8px}
+
+.shell{padding-bottom:132px}
+.dock{grid-template-rows:repeat(2,40px);gap:10px}
+
+.object{border:1px solid var(--home-line)}
+.capture-object{padding:22px}
+.capture-object textarea{font-size:19px}
+.capture-object textarea:focus{box-shadow:0 2px 0 var(--home-focus)}
+.capture-actions{align-items:flex-end;border-top:1px solid var(--home-line);padding-top:14px}
+.capture-help{display:flex;flex-direction:column;gap:4px;min-width:0}
+.capture-help-note{color:#77736c;font-size:10px}
+.quiet{line-height:1.45}
+.action-btn{min-height:40px;padding:0 16px;font-weight:700}
+.movement-source{max-width:52ch;overflow:hidden;text-overflow:ellipsis}
+
+.dock{z-index:60}
+
+@media(max-width:720px){
+  .topbar{align-items:flex-start;margin-bottom:16px}
+  .brand-row{gap:7px}
+  .system-status{gap:3px}
+  .capture-object{padding:18px 16px}
+  .capture-actions{align-items:stretch;gap:10px}
+  .capture-help{justify-content:center}
+  .action-btn{min-height:42px}
+  .shell{padding-bottom:124px}
+  .dock{grid-template-rows:repeat(2,36px);gap:8px}
+}
+
+
+/* Mobile dock icon treatment */
+.dock-icon{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:720px){
+  .shell{padding-bottom:170px}
+  .pet{bottom:158px}
+  .dock{bottom:20px;grid-template-rows:repeat(2,1fr);gap:8px}
+  .app-btn{width:100%;height:auto;aspect-ratio:1/1;display:grid;grid-template-columns:16px 22px;grid-template-rows:22px auto;align-content:center;align-items:center;justify-content:center;column-gap:2px;row-gap:5px;padding:7px 4px;text-align:center;border-radius:10px}
+  .app-btn .dock-key{display:grid;grid-column:1;grid-row:1;place-items:center;width:16px;height:16px;font:800 9.5px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;letter-spacing:-.06em;transform:translateY(.5px)}
+  .app-btn:not(.secret) .dock-key{border:0;border-radius:4px;background:rgba(41,41,36,.055);color:#8b8880;opacity:1}
+  .app-btn.secret .dock-key{border:0;border-radius:0;background:transparent;color:var(--accent);opacity:.9;font-size:10px}
+  .app-btn .dock-icon{display:block;grid-column:2;grid-row:1;width:22px;height:22px}
+  .app-btn .dock-label{grid-column:1/-1;grid-row:2;font-size:6.5px;line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:340px){
+  .dock{gap:6px}
+  .app-btn{grid-template-columns:14px 20px;grid-template-rows:20px auto;column-gap:2px;row-gap:4px;padding:6px 2px;border-radius:8px}
+  .app-btn .dock-key{width:14px;height:14px;font-size:8px}
+  .app-btn:not(.secret) .dock-key{border-radius:4px}
+  .app-btn .dock-icon{width:20px;height:20px}
+  .app-btn .dock-label{font-size:6px}
+}
