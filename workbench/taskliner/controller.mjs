@@ -19,8 +19,8 @@ import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-p
 import appMarkup from './app-markup.mjs?v=20261220-parity';
 import viewMarkup from './view-markup.mjs?v=20261221-taskliner-v2-phase1';
 import {createDailyRepositoryV2} from './daily-repository-v2.js';
-import {createDailySessionV2} from './daily-session-v2.js';
-import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261221-local1';
+import {createDailySessionV2} from './daily-session-v2.js?v=20261221-undo1';
+import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261221-undo1';
 import {createTemplateStoreV2} from './template-store-v2.js';
 import {generateDueRepeatsV2} from './repeat-v2.js';
 import {decodeSettingsV2} from './settings-v2.js';
@@ -45,7 +45,7 @@ function createInstance(ownerDocument){
   const body=root.querySelector('.tl-body'),$=id=>root.getElementById(id);
   const v2Panel=ownerDocument.createElement('section');v2Panel.hidden=true;v2Panel.style.cssText='height:100%;min-height:0;overflow:auto;padding:16px;box-sizing:border-box;background:var(--panel);color:var(--text)';
   v2Panel.className='tl-v2-panel';
-  v2Panel.innerHTML='<header class="tl-v2-header"><strong>TaskLiner V2</strong><button id="tlV2Close" type="button">V1へ戻る</button></header><p id="tlV2Message" role="status" aria-live="polite"></p><div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><button id="tlV2AddToggle" type="button" aria-expanded="false">＋ 追加</button></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了時刻を指定</h3><label>終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit">指定時刻で終了して次へ</button></div></form></dialog>';
+  v2Panel.innerHTML='<header class="tl-v2-header"><strong>TaskLiner V2</strong><button id="tlV2Close" type="button">V1へ戻る</button></header><p id="tlV2Message" role="status" aria-live="polite"></p><div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><button id="tlV2Undo" type="button" disabled>↶ 元に戻す</button><button id="tlV2AddToggle" type="button" aria-expanded="false">＋ 追加</button></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了時刻を指定</h3><label>終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit" value="end-only">指定時刻で終了</button><button type="submit" value="next">指定時刻で終了して次へ</button></div></form></dialog>';
   body.insertBefore(v2Panel,root.querySelector('.tl-scroll'));
   $('tlAppContent').innerHTML=appMarkup;
   // Running controls stay immediately above the list, not in a bottom overlay.
@@ -114,12 +114,12 @@ function createInstance(ownerDocument){
   const v2Message=text=>{v2Panel.querySelector('#tlV2Message').textContent=text};
   const v2Date=()=>app.getDate();
   const v2Store=createIndexedTaskStore();
-  let v2LocalRepository, v2Namespace;
+  let v2LocalRepository, v2Namespace, v2Undo=null;
   let v2InitialPull = false,v2RefreshAfterAction=false;
   function v2Repository(){
     const config=sync.config(), namespace=JSON.stringify([config.repo,config.branch,config.folder]);
     if(namespace!==v2Namespace){
-      v2InitialPull=false;
+      v2InitialPull=false;v2Undo=null;
       v2LocalRepository=createLocalRepositoryV2({remote:sync.v2Repository(request),store:v2Store,namespace});
       v2Namespace=namespace;
     }
@@ -160,6 +160,7 @@ function createInstance(ownerDocument){
     finally{v2Syncing=false;refreshStatus();scheduleV2Sync()}
   }
   function renderV2(result){
+    v2Panel.querySelector('#tlV2Undo').disabled=!v2Undo||result.headSHA!==v2Undo.after.headSHA||result.dateKey!==v2Undo.after.dateKey;
     const list=v2Panel.querySelector('#tlV2Tasks'),form=v2Panel.querySelector('#tlV2Add'),current=v2Panel.querySelector('#tlV2Current'),addToggle=v2Panel.querySelector('#tlV2AddToggle');
     list.replaceChildren();addToggle.hidden=result.status!=='ready';form.hidden=result.status!=='ready'||!v2AddOpen;
     if(result.status==='missing'){current.hidden=true;v2Message('この日のJSON V2データはありません。V1の元データと照合してから移行します。既存データは変更していません。');return}
@@ -201,7 +202,7 @@ function createInstance(ownerDocument){
   }
   async function performV2(task,kind){await v2Action(async()=>{const result=await v2Session.perform(v2Date(),task.taskID,kind);await refreshV2();if(result.status==='queued')v2Message(`通信できないため操作を端末に保持しています。未送信 ${v2Session.pending(v2Date()).length}件。Syncで再送できます。`)})}
   function openV2SpecifiedEndTime(running){const dialog=v2Panel.querySelector('#tlV2EndDialog'),input=v2Panel.querySelector('#tlV2EndAt');v2Panel.querySelector('#tlV2EndError').textContent='';input.value=formatTokyoDateTimeLocalV2(new Date());dialog.showModal();}
-  async function finishAndStartNextV2(running,at){await v2Action(async()=>{const date=v2Date(),tasks=[...(v2Session.current()?.daily.tasks||[])].sort((a,b)=>a.orderKey.localeCompare(b.orderKey)),next=nextTaskAfterV2(tasks,running.taskID);if(!(at instanceof Date)||!Number.isFinite(at.valueOf()))throw new Error('終了時刻を確認してください。');const ended=await v2Session.perform(date,running.taskID,'completed',at.toISOString());if(ended.status!=='saved')throw new Error('終了記録を保存できません。次のタスクは開始していません。');await refreshV2();if(!next){v2Message('終了を保存しました。後ろに未完了タスクはありません。');return}const started=await v2Session.perform(date,next.taskID,'started',at.toISOString());await refreshV2();v2Message(started.status==='saved'?`「${running.title}」を終了し、「${next.title}」を開始しました。`:`「${running.title}」は終了しましたが、次の開始は保留中です。Syncで再送してください。`)})}
+  async function finishAndStartNextV2(running,at,startNext=true){await v2Action(async()=>{const date=v2Date(),tasks=[...(v2Session.current()?.daily.tasks||[])].sort((a,b)=>a.orderKey.localeCompare(b.orderKey)),next=startNext?nextTaskAfterV2(tasks,running.taskID):null;if(!(at instanceof Date)||!Number.isFinite(at.valueOf()))throw new Error('終了時刻を確認してください。');const ended=await v2Session.perform(date,running.taskID,'completed',at.toISOString());if(ended.status!=='saved')throw new Error('終了記録を保存できません。次のタスクは開始していません。');await refreshV2();if(!next){v2Message(startNext?'終了を保存しました。後ろに未完了タスクはありません。':'指定時刻で終了しました。');return}const started=await v2Session.perform(date,next.taskID,'started',at.toISOString());await refreshV2();v2Message(started.status==='saved'?`「${running.title}」を終了し、「${next.title}」を開始しました。`:`「${running.title}」は終了しましたが、次の開始は保留中です。Syncで再送してください。`)})}
   async function createRepeatFromTaskV2(task){return v2Action(async()=>{
     const choices='daily / weekdays / weekly / biweekly / nthWeekday / monthEnd / monthly';
     const answer=window.prompt(`繰り返しを選択してください: ${choices}`,'daily');if(answer===null)return;
@@ -229,7 +230,30 @@ function createInstance(ownerDocument){
       if(sections.length===0&&result.status==='ready'){v2Message('有効な時間帯設定がないため追加できません。');v2Panel.querySelector('#tlV2Add').hidden=true}
     }catch(error){v2Error=error;const existing=v2Session?.current();if(!existing||existing.dateKey!==v2Date()){v2Panel.querySelector('#tlV2Current').hidden=true;v2Panel.querySelector('#tlV2Tasks').replaceChildren();v2Panel.querySelector('#tlV2Add').hidden=true;v2Panel.querySelector('#tlV2AddToggle').hidden=true}v2Message(`読み込めませんでした。端末の記録は保持されています。${error.message}`)}finally{v2Loading=false;refreshStatus();scheduleV2Sync()}
   }
-  async function v2Action(action){if(v2Busy||v2Loading)return;v2Busy=true;v2Error=null;refreshStatus();try{await action()}catch(error){v2Error=error;v2Message(`処理できませんでした。保存前の内容を保持しています。${error.message}`)}finally{v2Busy=false;if(v2RefreshAfterAction){v2RefreshAfterAction=false;await refreshV2()}await updateV2Status().catch(()=>{});refreshStatus();scheduleV2Sync()}}
+  async function v2Action(action,{remember=true}={}){
+    if(v2Busy||v2Loading)return;
+    const before=v2Session?.current(), namespace=v2Namespace, syncWasRunning=v2Syncing;
+    v2Busy=true;v2Error=null;refreshStatus();
+    try{await action()}catch(error){v2Error=error;v2Message(`処理できませんでした。端末の記録は保持しています。${error.message}`)}
+    finally{
+      const refreshedBySync=v2RefreshAfterAction;
+      if(refreshedBySync){v2RefreshAfterAction=false;await refreshV2()}
+      const after=v2Session?.current();
+      if(remember&&!syncWasRunning&&!refreshedBySync&&namespace===v2Namespace&&before&&after&&before.dateKey===after.dateKey&&before.headSHA!==after.headSHA&&!v2Session.pending().length){
+        v2Undo={before,after};
+      }
+      v2Panel.querySelector('#tlV2Undo').disabled=!v2Undo||after?.headSHA!==v2Undo.after.headSHA||after?.dateKey!==v2Undo.after.dateKey;
+      v2Busy=false;await updateV2Status().catch(()=>{});refreshStatus();scheduleV2Sync();
+    }
+  }
+  v2Panel.querySelector('#tlV2Undo').onclick=()=>v2Action(async()=>{
+    const undo=v2Undo;
+    if(!undo)return;
+    await v2Session.undo(v2Date(),undo.before,undo.after);
+    v2Undo=null;
+    await refreshV2();
+    v2Message('直前の操作を元に戻しました。');
+  },{remember:false});
   async function applyDataMode(mode,{persist=true}={}){
     selectedDataMode=mode==='v2'?'v2':'v1';$('tlDataMode').value=selectedDataMode;
     if(persist)storage.setItem('taskliner_data_mode_v1',selectedDataMode);
@@ -242,7 +266,7 @@ function createInstance(ownerDocument){
   v2Panel.querySelector('#tlV2HideCompleted').onchange=()=>{const result=v2Session?.current();if(result)renderV2({status:'ready',...result,pendingOperations:v2Session.pending(v2Date()).length})};
   v2Panel.querySelector('#tlV2AddToggle').onclick=event=>{v2AddOpen=!v2AddOpen;event.currentTarget.setAttribute('aria-expanded',String(v2AddOpen));v2Panel.querySelector('#tlV2Add').hidden=!v2AddOpen};
   v2Panel.querySelector('#tlV2EndCancel').onclick=()=>v2Panel.querySelector('#tlV2EndDialog').close();
-  v2Panel.querySelector('#tlV2EndForm').onsubmit=event=>{event.preventDefault();const running=v2Session?.current()?.daily.tasks.find(task=>task.status==='running'),result=validateSpecifiedEndTimeV2(v2Panel.querySelector('#tlV2EndAt').value,running,new Date(),v2Session?.current()?.executionLog);if(!result.ok){v2Panel.querySelector('#tlV2EndError').textContent=result.message;return}v2Panel.querySelector('#tlV2EndDialog').close();finishAndStartNextV2(running,result.at)};
+  v2Panel.querySelector('#tlV2EndForm').onsubmit=event=>{event.preventDefault();const running=v2Session?.current()?.daily.tasks.find(task=>task.status==='running'),result=validateSpecifiedEndTimeV2(v2Panel.querySelector('#tlV2EndAt').value,running,new Date(),v2Session?.current()?.executionLog);if(!result.ok){v2Panel.querySelector('#tlV2EndError').textContent=result.message;return}v2Panel.querySelector('#tlV2EndDialog').close();finishAndStartNextV2(running,result.at,event.submitter?.value==='next')};
   v2Panel.querySelector('#tlV2Add').onsubmit=event=>{event.preventDefault();const form=event.currentTarget;const fields=new FormData(form);const sectionID=String(fields.get('section')||'');if(!sectionID){v2Message('時間帯設定がありません。V2設定を先に確認してください。');return}const url=String(fields.get('link')||'').trim();v2Action(async()=>{await v2Session.add(v2Date(),{title:fields.get('title'),estimateMinutes:Number(fields.get('estimate')),sectionID,plannedTime:String(fields.get('plannedTime')||'')||undefined,link:url?{url,label:new URL(url).hostname}:undefined});form.reset();form.elements.estimate.value='5';await refreshV2()})};
   const labels={saved:'保存済み',dirty:'未保存',saving:'保存中…',loading:'読込中…',conflict:'保存競合',error:'保存失敗'};
   const sync=globalThis.TaskLinerSync.createSync({storage,fetch:request,createV2Repository:createDailyRepositoryV2,onState(date,state,error){

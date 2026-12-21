@@ -50,3 +50,12 @@ test('V1 and V2 can be selected from settings and the choice is restored on laun
   assert.match(source,/applyDataMode/);
   assert.match(source,/refreshV2\(\)/);
 });
+
+test('V2 specified completion distinguishes finish only from finish and next, and exposes undo',()=>{
+  assert.match(source, /id="tlV2Undo"[^>]*>↶ 元に戻す/);
+  assert.match(source, /value="end-only">指定時刻で終了<\/button>/);
+  assert.match(source, /value="next">指定時刻で終了して次へ<\/button>/);
+  assert.match(source, /finishAndStartNextV2\(running,result.at,event.submitter\?\.value==='next'\)/);
+  assert.match(source, /next=startNext\?nextTaskAfterV2\(tasks,running.taskID\):null/);
+  assert.match(source, /v2Session\.undo\(v2Date\(\),undo.before,undo.after\)/);
+});

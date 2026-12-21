@@ -39,20 +39,29 @@ export function createDailySessionV2({ repository, storage = globalThis.localSto
     return snapshot;
   }
 
-  async function commitDaily(next) {
+  async function commitDaily(next, executionLog) {
     const current = requireDay(next.operationalDate);
     const paths = dailyV2Paths(next.operationalDate);
+    const log = executionLog ?? current.executionLog;
     const result = await repository.commitV2Changes({ expectedHead: current.headSHA, files: {
       [paths.daily]: encodeDailyV2(next),
-      [paths.log]: encodeExecutionLogV2(current.executionLog),
+      [paths.log]: encodeExecutionLogV2(log),
     } });
-    snapshot = { ...current, daily: next, headSHA: result.commitSHA || current.headSHA };
+    snapshot = { ...current, daily: next, executionLog: log, headSHA: result.commitSHA || current.headSHA };
     return structuredClone(snapshot);
   }
 
   return {
     load,
     current() { return snapshot ? structuredClone(snapshot) : null; },
+    async undo(dateKey, before, after) {
+      const current = requireDay(dateKey);
+      if (!before || !after || before.dateKey !== dateKey || after.dateKey !== dateKey
+          || current.headSHA !== after.headSHA || operations.pending().length) {
+        throw new Error('別の変更が加わっているため、元に戻せません。最新内容を確認してください。');
+      }
+      return commitDaily(before.daily, before.executionLog);
+    },
     async add(dateKey, task) {
       const current = requireDay(dateKey);
       if (!UUID.test(String(task?.taskID || ''))) task = { ...task, taskID: createID() };
