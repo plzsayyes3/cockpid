@@ -25,15 +25,6 @@ export async function finishThenStart({finish,commit,canStart,start}){
   await commit();
   return true;
 }
-// Scope the recovery snapshot to the shared repository, branch, folder and day.
-export function draftStorage(storage,config){
-  const key=date=>{const c=config();return 'taskliner_v2_draft:'+JSON.stringify([c.repo,c.branch,c.folder,date])};
-  return {
-    read(date){try{return JSON.parse(storage.getItem(key(date))||'null')}catch{return null}},
-    write(date,draft){storage.setItem(key(date),JSON.stringify(draft))},
-    clear(date){storage.removeItem(key(date))}
-  };
-}
 
 // Never label cached or unverified content as the latest GitHub revision.
 export function syncStatusView({state='',dirty=false,count=0,working='',verified=false,error=false}={}){
@@ -44,4 +35,13 @@ export function syncStatusView({state='',dirty=false,count=0,working='',verified
   if(dirty)return {tone:'pending',label:pending};
   if(verified)return {tone:'current',label:'同期済み · 最新確認済み'};
   return {tone:'idle',label:'未確認 · Pull待ち'};
+}
+// Scope the recovery snapshot to the shared repository, branch, folder and day.
+export function draftStorage(storage,config){
+  const key=date=>{const c=config();return 'taskliner_v2_draft:'+JSON.stringify([c.repo,c.branch,c.folder,date])};
+  return {
+    read(date){try{return JSON.parse(storage.getItem(key(date))||'null')}catch{return null}},
+    write(date,draft){storage.setItem(key(date),JSON.stringify(draft))},
+    clear(date){storage.removeItem(key(date))}
+  };
 }

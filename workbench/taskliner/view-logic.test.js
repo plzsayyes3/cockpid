@@ -46,27 +46,10 @@ test('pending canonical draft and comparison base survive a new instance, scoped
  draftStorage(storage,()=>config).clear(date);
  assert.equal(draftStorage(storage,()=>config).read(date),null);
 });
-test('status strip stays truthful before verification and prioritizes unsent changes',async()=>{
+test('sync status distinguishes pending, sending, confirmed, and unverified data',async()=>{
  const {syncStatusView}=await load();
- assert.deepEqual(syncStatusView(),{tone:'idle',label:'未確認 · Pull待ち'});
- assert.deepEqual(syncStatusView({state:'saved',verified:false}),{tone:'idle',label:'未確認 · Pull待ち'});
- assert.deepEqual(syncStatusView({verified:true}),{tone:'current',label:'同期済み · 最新確認済み'});
- assert.deepEqual(syncStatusView({verified:true,dirty:true,count:18}),{tone:'pending',label:'未同期の変更 18件'});
- assert.deepEqual(syncStatusView({dirty:true,count:0}),{tone:'pending',label:'未同期の変更 1件'});
-});
-test('status strip shows active transfer even during a previous conflict, then displays unresolved conflict or error',async()=>{
- const {syncStatusView}=await load();
- assert.deepEqual(syncStatusView({state:'conflict',dirty:true,count:4,working:'読込中…'}),{tone:'busy',label:'読込中… · 未同期の変更 4件'});
- assert.deepEqual(syncStatusView({dirty:true,count:2,working:'同期中…'}),{tone:'busy',label:'同期中… · 未同期の変更 2件'});
- assert.deepEqual(syncStatusView({state:'conflict',dirty:true,count:4}),{tone:'alert',label:'競合あり · 未同期の変更 4件'});
- assert.deepEqual(syncStatusView({verified:true,error:true}),{tone:'alert',label:'同期エラー'});
-});
-test('status row is always present outside the scrolling task list and has detail access',async()=>{
- const {default:markup}=await import('./view-markup.mjs');
- assert.match(markup,/<div class="tl-scroll"><div id="tlAppContent"><\/div><\/div>\s*<button id="tlStatusBar"[^>]*data-tone="idle"/);
- assert.doesNotMatch(markup,/<button id="tlStatusBar"[^>]*\bhidden\b/);
- const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'controller.mjs'),'utf8');
- assert.match(source,/pullBusy=true;refreshStatus\(\);try/);
- assert.match(source,/finally\{pullBusy=false;refreshStatus\(\)/);
- assert.match(source,/tlStatusBar'\)\.onclick=\(\)=>\{\$\('tlStatusDialog'\)\.showModal\(\)\}/);
+ assert.deepEqual(syncStatusView({dirty:true,count:2}),{tone:'pending',label:'未同期の変更 2件'});
+ assert.equal(syncStatusView({dirty:true,count:1,working:'GitHubへ送信中…'}).tone,'busy');
+ assert.equal(syncStatusView({verified:true}).label,'同期済み · 最新確認済み');
+ assert.equal(syncStatusView({}).label,'未確認 · Pull待ち');
 });

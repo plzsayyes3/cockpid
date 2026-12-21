@@ -1,4 +1,4 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261221-status-strip';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261221-taskliner-v2-phase1';
 import {createNotebook} from './notebook.mjs?v=20261114-slimrails';
 import './layout.js?v=20261114-slimrails';
 

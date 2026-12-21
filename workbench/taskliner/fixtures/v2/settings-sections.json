@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "timezone": "Asia/Tokyo",
+  "operationalDayBoundaryMinute": 240,
+  "sections": [
+    {
+      "sectionID": "1af913a6-ff9e-41f4-a7a6-cbdbab934bb5",
+      "name": "7-9",
+      "displayOrder": 0,
+      "startHour": 7,
+      "endHour": 9,
+      "enabled": true
+    },
+    {
+      "sectionID": "cc60b332-6f32-4562-8681-402a7d3b7af6",
+      "name": "21-4",
+      "displayOrder": 1,
+      "startHour": 21,
+      "endHour": 4,
+      "enabled": true
+    }
+  ],
+  "extensions": { "settingsRevision": 4 }
+}

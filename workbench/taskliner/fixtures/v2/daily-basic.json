@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "operationalDate": "2026-12-18",
+  "tasks": [
+    {
+      "taskID": "c395b966-0735-4b57-b6b5-7399c2af7b11",
+      "title": "朝の準備",
+      "status": "todo",
+      "sectionID": "1af913a6-ff9e-41f4-a7a6-cbdbab934bb5",
+      "orderKey": "a0",
+      "estimateMinutes": 15,
+      "extensions": { "origin": "fixture", "futureField": { "preserved": true } }
+    },
+    {
+      "taskID": "e978c3ce-efca-4d66-96cf-a4bf974f8a62",
+      "title": "保育園へ連絡",
+      "status": "completed",
+      "sectionID": "1af913a6-ff9e-41f4-a7a6-cbdbab934bb5",
+      "orderKey": "a1",
+      "estimateMinutes": 5,
+      "link": { "url": "shortcuts://run-shortcut?name=%E4%BF%9D%E8%82%B2%E5%9C%92%E3%81%B8%E9%80%A3%E7%B5%A1", "label": "連絡を開く" }
+    },
+    {
+      "taskID": "cd4be701-2863-42fb-8a8a-9e848726cc47",
+      "title": "英語",
+      "status": "deferred",
+      "sectionID": "cc60b332-6f32-4562-8681-402a7d3b7af6",
+      "orderKey": "b0",
+      "estimateMinutes": 5,
+      "repeatID": "a4a2db20-14c2-42be-82f6-c890e39e06f3",
+      "plannedTime": "07:00",
+      "repeatNotificationEnabled": true,
+      "repeatNotificationAt": "06:50"
+    }
+  ],
+  "extensions": { "fixtureRevision": 1 }
+}

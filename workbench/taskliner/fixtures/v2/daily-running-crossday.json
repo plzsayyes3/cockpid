@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 2,
+  "operationalDate": "2026-12-18",
+  "tasks": [
+    {
+      "taskID": "63da67af-7920-430d-94ed-405822a30731",
+      "title": "作業を続ける",
+      "status": "running",
+      "sectionID": "cc60b332-6f32-4562-8681-402a7d3b7af6",
+      "orderKey": "c0",
+      "estimateMinutes": 60,
+      "activeExecutionID": "f86d6752-8ac6-4c3e-9f1d-3f5878de393d",
+      "startedAt": "2026-12-17T21:55:00+09:00",
+      "extensions": { "rolloverCount": 1 }
+    }
+  ]
+}
