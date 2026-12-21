@@ -28,8 +28,8 @@ export default `
     <button id="tlRepeatSave" type="submit">Repeatを保存</button>
     <p id="tlRepeatFeedback" role="status" aria-live="polite"></p>
   </form>
-  <div class="tl-menu-actions tl-recovery-actions"><button id="tlRecover" type="button">GitHub版で復旧</button><button id="tlRestoreBackup" type="button">復旧前に戻す</button></div>
-  <p class="tl-recovery-help">現在の日付だけをGitHub最新版で置き換えます。復旧前のローカル内容を端末内に保存します。GitHub Token・他の日付は削除しません。</p>
+  <div class="tl-menu-actions tl-recovery-actions"><button id="tlRecover" type="button">強制Pull（GitHub版を採用）</button><button id="tlRestoreBackup" type="button">復旧前に戻す</button></div>
+  <p class="tl-recovery-help">現在の日付だけをGitHub最新版で置き換えます。復旧前の日次JSON・実行ログを端末内に保存します。GitHub Token・他の日付は削除しません。</p>
   <label>タスクの文字サイズ <output id="tlFontValue">100%</output><input id="tlFont" type="range" min="50" max="140" step="5" value="100"></label>
   <label>操作ボタン <output id="tlButtonValue">100%</output><input id="tlButton" type="range" min="50" max="150" step="5" value="100"></label>
   <label>メニュー・ヘッダー <output id="tlHeaderValue">100%</output><input id="tlHeader" type="range" min="50" max="150" step="5" value="100"></label>
@@ -40,11 +40,12 @@ export default `
 <section id="tlReconcile" class="tl-reconcile" hidden aria-labelledby="tlReconcileTitle">
   <h2 id="tlReconcileTitle">同期内容の確認</h2><p id="tlReconcileReason"></p>
   <div class="tl-reconcile-preview"><article><h3 id="tlReconcileLeftTitle">Markdown</h3><pre id="tlReconcileLeft"></pre></article><article><h3 id="tlReconcileRightTitle">JSON</h3><pre id="tlReconcileRight"></pre></article></div>
-  <div class="tl-reconcile-actions"><button id="tlChooseJSON" type="button">JSONからMarkdownを作り直す</button><button id="tlChooseMarkdown" type="button">MarkdownをJSONへ取り込む</button><button id="tlChooseReload" type="button">最新を読み直す</button><button id="tlChooseKeep" type="button">下書きを保持</button></div>
+  <div class="tl-reconcile-actions"><button id="tlChooseJSON" type="button">JSONからMarkdownを作り直す</button><button id="tlChooseMarkdown" type="button">MarkdownをJSONへ取り込む</button><button id="tlChooseReload" type="button">GitHub版を残す（強制Pull）</button><button id="tlChooseKeep" type="button">下書きを保持</button></div>
 </section>
 <div class="tl-scroll"><div id="tlAppContent"></div></div>
 <button id="tlStatusBar" class="tl-status-bar" type="button" hidden aria-label="同期状態の詳細"><span id="tlSaveState" role="status" aria-live="polite"></span><span id="tlStatus"></span></button>
 <dialog id="tlStatusDialog"><h3>同期状態</h3><p id="tlStatusDetail"></p><button id="tlStatusClose" type="button">閉じる</button></dialog>
 <div id="tlNote" class="tl-note" hidden><header><strong id="tlNoteTitle"></strong><button id="tlNoteClose" type="button">閉じる</button></header><article id="tlNoteBody"></article></div>
 `;
+
 

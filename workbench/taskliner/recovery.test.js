@@ -45,3 +45,22 @@ test('failed backup write aborts cleanly and keeps index unchanged',()=>{
   assert.equal(storage.getItem('taskliner_recovery_backups_v1'),null);
   assert.equal([...storage.values.keys()].filter(key=>key.startsWith('taskliner_recovery_backup_v1:')).length,0);
 });
+
+test('force Pull recovery stores a complete canonical draft, execution log and comparison base',()=>{
+  const storage=fakeStorage(),document={schemaVersion:1,nodes:[{kind:'task',task:{taskID:'one'}}]},log={events:[{kind:'started',eventID:'one'}]},baseBundle={headSHA:'previous'};
+  createBackup(storage,{...base,markdown:'- [/] A',document,log,base:baseBundle});
+  const restored=latest(storage,base);
+  assert.deepEqual(restored.document,document);
+  assert.deepEqual(restored.log,log);
+  assert.deepEqual(restored.base,baseBundle);
+});
+test('conflict choice opens after explicit Pull and force Pull does not write to GitHub',()=>{
+  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'controller.mjs'),'utf8');
+  assert.match(source,/tlChooseReload'\)\.hidden=false/);
+  assert.match(source,/tlPull'\)\.onclick=perform\(async\(\)=>\{await pull\(\);if\(reconciliation/);
+  assert.match(source,/discardLocal:true/);
+  assert.match(source,/if\(!discardLocal&&\(needsMigration\|\|projectionMismatch\)\)/);
+  assert.match(source,/if\(discardLocal\)\{\s*const exported=app.exportDailyDocument\(\);\s*recovery.createBackup/);
+  assert.ok(source.indexOf('recovery.createBackup(storage,{...recoverySource(date),markdown:before') < source.indexOf('suppressDirty=true;try{app.importDailyDocument(documentValue,log)'));
+  assert.match(source,/if\(discardLocal\)\{drafts\(\).clear\(date\);clearManualSyncHold\(date\)\}/);
+});

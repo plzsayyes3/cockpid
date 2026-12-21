@@ -18,7 +18,7 @@
   function createBackup(storage,source){
     const target=targetKey(source);
     const id=String(Date.now())+'-'+Math.random().toString(36).slice(2);
-    const record={id,target,date:source.date,createdAt:new Date().toISOString(),markdown:String(source.markdown)};
+    const record={id,target,date:source.date,createdAt:new Date().toISOString(),markdown:String(source.markdown),...(source.document?{document:source.document,log:source.log??null,base:source.base??null}: {})};
     const key=PREFIX+id;
     // Write the complete recovery copy before changing the index. If storage is
     // full, abort the remote replacement instead of losing the local version.
@@ -42,3 +42,4 @@
   }
   return{createBackup,latest,targetKey};
 });
+

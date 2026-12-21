@@ -11,13 +11,13 @@ import './daily-repository.js?v=20261221-sha-guard';
 import './task-note-pull.js';
 import './techo-import.js';
 import './sync.js?v=20261210-json';
-import './recovery.js';
+import './recovery.js?v=20261221-force-pull';
 import './github-client.js';
 import {createTaskApp} from './app.mjs?v=20261220-parity';
 import {createTemplateStore} from './template-store.mjs?v=20261124-repeat-cache1';
 import {setupRepeatCreator} from './repeat-creator.mjs?v=20261124-repeat-cache1';
 import appMarkup from './app-markup.mjs?v=20261220-parity';
-import viewMarkup from './view-markup.mjs?v=20261220-parity';
+import viewMarkup from './view-markup.mjs?v=20261221-force-pull';
 
 let instance;
 export function mount(container,{mode='normal'}={}){
@@ -121,11 +121,11 @@ function createInstance(ownerDocument){
     app.importDailyDocument(draft.document,draft.log);activeExecutionLog=draft.log;lastCanonicalDocument=clone(draft.document);dayBase=draft.base;return true;
   }
 
-  function scheduleSave(){clearTimeout(timer);if(recoveryBusy||pullBusy||(app&&isManualSyncHold(app.getDate()))||!app||!sync.config().token)return;timer=setTimeout(()=>{if(sync.isDirty(app.getDate()))save().catch(()=>{})},60000)}
+  function scheduleSave(){clearTimeout(timer);if(recoveryBusy||pullBusy||reconciliation||(app&&isManualSyncHold(app.getDate()))||!app||!sync.config().token)return;timer=setTimeout(()=>{if(sync.isDirty(app.getDate()))save().catch(()=>{})},60000)}
   const perform=fn=>async()=>{try{await fn()}catch(error){fail(error)}};
   function snapshot(){return{date:app.getDate(),text:app.exportMarkdown()}}
   function previewText(text){return String(text||'').split(/\r?\n/).slice(0,80).join('\n')}
-  function showReconciliation(state){reconciliation=state;$('tlSaveState').dataset.state='conflict';status(state.reason);const panel=$('tlReconcile');panel.hidden=false;$('tlReconcileReason').textContent=state.reason;$('tlReconcileLeftTitle').textContent=state.leftTitle;$('tlReconcileRightTitle').textContent=state.rightTitle;$('tlReconcileLeft').textContent=previewText(state.left);$('tlReconcileRight').textContent=previewText(state.right);$('tlChooseJSON').hidden=false;$('tlChooseJSON').textContent=state.kind==='local-dirty'?'この端末の下書きを保存':'JSONからMarkdownを作り直す';$('tlChooseMarkdown').hidden=state.kind==='local-dirty';$('tlChooseReload').hidden=state.kind==='local-dirty';$('tlChooseKeep').textContent=state.kind==='local-dirty'?'この下書きを保持':'今回は何もしない';}
+  function showReconciliation(state){clearTimeout(timer);statusError=false;reconciliation=state;$('tlSaveState').dataset.state='conflict';status(state.reason);const panel=$('tlReconcile');panel.hidden=false;$('tlReconcileReason').textContent=state.reason;$('tlReconcileLeftTitle').textContent=state.leftTitle;$('tlReconcileRightTitle').textContent=state.rightTitle;$('tlReconcileLeft').textContent=previewText(state.left);$('tlReconcileRight').textContent=previewText(state.right);$('tlChooseJSON').hidden=false;$('tlChooseJSON').textContent=state.kind==='local-dirty'?'端末版を残す（安全に照合して保存）':'JSONからMarkdownを作り直す';$('tlChooseMarkdown').hidden=state.kind==='local-dirty';$('tlChooseReload').hidden=false;$('tlChooseReload').textContent=state.kind==='local-dirty'?'GitHub版を残す（強制Pull）':'最新を読み直す';$('tlChooseKeep').textContent=state.kind==='local-dirty'?'保留（変更を保持）':'今回は何もしない';}
   function hideReconciliation(){reconciliation=null;$('tlReconcile').hidden=true;if($('tlStatusDialog').open)$('tlStatusDialog').close()}
   const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
   function dailyTaskStates(documentValue){return new Map((documentValue?.nodes||[]).filter(node=>node.kind==='task'&&node.task).map(node=>[node.task.taskID,node.task]))}
@@ -163,7 +163,7 @@ function createInstance(ownerDocument){
     finally{saveInFlight=null;body.inert=false}
   }
   async function saveLocalDraftAgainstLatest(){
-    if(saveInFlight)throw new Error('保存中です。');body.inert=true;
+    if(saveInFlight||pullBusy||recoveryBusy)throw new Error('保存または読込中です。');body.inert=true;
     try{saveInFlight=mergeLocalDraft();return await saveInFlight}finally{saveInFlight=null;body.inert=false}
   }
   async function mergeLocalDraft(){
@@ -197,25 +197,31 @@ function createInstance(ownerDocument){
     navigating=true;
     (async()=>{try{if(sync.isDirty(message.fromDate)){await save();if(sync.isDirty(message.fromDate))throw new Error('保存中に編集されたため、日付は変更しませんでした。')}reply('navigation-continue')}catch(error){status(error.message);reply('navigation-cancel')}finally{navigating=false}})();
   }
-  async function pull({reloadLocal=false,allowRecovery=false}={}){if(pullBusy||(recoveryBusy&&!allowRecovery))throw new Error('読込または復旧の処理中です。');pullBusy=true;try{
+  async function pull({reloadLocal=false,allowRecovery=false,discardLocal=false}={}){if(saveInFlight||pullBusy||(recoveryBusy&&!allowRecovery))throw new Error('読込または復旧の処理中です。');pullBusy=true;try{
     if(pendingHandoff)throw new Error('日付をまたぐ移動の保存が保留中です。先に保存を再試行してください。');
     const date=app.getDate();
     const before=app.exportMarkdown(),bundle=await dailyRepository.readDay(date);
-    if(app.getDate()!==date||app.exportMarkdown()!==before){status('日付または内容が変わったため、読み込み結果を反映しませんでした。');return}
+    if(app.getDate()!==date||app.exportMarkdown()!==before){if(discardLocal)throw new Error('日付または内容が変わったため、強制Pullを中止しました。');status('日付または内容が変わったため、読み込み結果を反映しませんでした。');return}
     const codec=globalThis.TaskLinerDailyDocument,logCodec=globalThis.TaskLinerExecutionLog;let log=bundle.files.log.text?logCodec.decode(bundle.files.log.text,date):logCodec.empty(date),documentValue,projectionMismatch=false,needsMigration=!bundle.files.json.text;
-    if(bundle.files.json.text){documentValue=codec.decode(bundle.files.json.text,date);if(bundle.files.markdown.text!==null&&codec.project(documentValue)!==bundle.files.markdown.text){projectionMismatch=true;status('共有JSONとMarkdownが一致しません。どちらを反映するか選んでください。');$('tlSaveState').textContent='照合が必要';$('tlSaveState').dataset.state='conflict';if(sync.isDirty(date)&&!reloadLocal){if(dayBase?.dateKey===date&&Object.keys(bundle.files).every(name=>bundle.files[name].sha===dayBase.files[name]?.sha)){dayBase=bundle;hideReconciliation();$('tlSaveState').dataset.state='dirty';statusError=false;status('端末の下書きは保持されています。Syncで再送できます。');return}showReconciliation({kind:'local-dirty',date,bundle,document:documentValue,log,reason:'端末の下書きとGitHubの内容に違いがあります。端末の下書きを保存するか、最新のJSONを読み直すか選んでください。',leftTitle:'この端末の下書き',rightTitle:'GitHubの最新Markdown',left:before,right:bundle.files.markdown.text});return}if(!reloadLocal){dayBase=bundle;showReconciliation({kind:'projection',date,bundle,document:documentValue,log,reason:'共有JSONを正本としてMarkdownへ反映するか、外部で編集されたMarkdownをJSONへ取り込むか選べます。',leftTitle:'GitHub上のMarkdown',rightTitle:'JSONから生成されるMarkdown',left:bundle.files.markdown.text,right:codec.project(documentValue)});return}}}
-    else{const markdownText=bundle.files.markdown.text??'';if(markdownText.trim()&&!window.confirm(`${date} はMarkdownのみです。Markdownから安定IDを付けてJSONへ移行しますか？既存の文章とログは保持されます。`))return;const migrated=codec.fromMarkdown(markdownText,date,log);documentValue=migrated.document;log=migrated.executionLog||log}
+    if(bundle.files.json.text){documentValue=codec.decode(bundle.files.json.text,date);if(bundle.files.markdown.text!==null&&codec.project(documentValue)!==bundle.files.markdown.text){projectionMismatch=true;if(discardLocal)throw new Error('GitHubのJSONとMarkdownが一致しません。強制Pullを中止し、端末の下書きを保持しました。');status('共有JSONとMarkdownが一致しません。どちらを反映するか選んでください。');$('tlSaveState').textContent='照合が必要';$('tlSaveState').dataset.state='conflict';if(sync.isDirty(date)&&!reloadLocal){if(dayBase?.dateKey===date&&Object.keys(bundle.files).every(name=>bundle.files[name].sha===dayBase.files[name]?.sha)){dayBase=bundle;hideReconciliation();$('tlSaveState').dataset.state='dirty';statusError=false;status('端末の下書きは保持されています。Syncで再送できます。');return}showReconciliation({kind:'local-dirty',date,bundle,document:documentValue,log,reason:'端末の下書きとGitHubの内容に違いがあります。端末の下書きを保存するか、最新のJSONを読み直すか選んでください。',leftTitle:'この端末の下書き',rightTitle:'GitHubの最新Markdown',left:before,right:bundle.files.markdown.text});return}if(!reloadLocal){dayBase=bundle;showReconciliation({kind:'projection',date,bundle,document:documentValue,log,reason:'共有JSONを正本としてMarkdownへ反映するか、外部で編集されたMarkdownをJSONへ取り込むか選べます。',leftTitle:'GitHub上のMarkdown',rightTitle:'JSONから生成されるMarkdown',left:bundle.files.markdown.text,right:codec.project(documentValue)});return}}}
+    else{if(discardLocal)throw new Error('GitHub側の日次JSONがありません。強制Pullは中止し、端末の変更を保持しました。');const markdownText=bundle.files.markdown.text??'';if(markdownText.trim()&&!window.confirm(`${date} はMarkdownのみです。Markdownから安定IDを付けてJSONへ移行しますか？既存の文章とログは保持されます。`))return;const migrated=codec.fromMarkdown(markdownText,date,log);documentValue=migrated.document;log=migrated.executionLog||log}
     if(sync.isDirty(date)&&!reloadLocal){if(dayBase?.dateKey===date&&Object.keys(bundle.files).every(name=>bundle.files[name].sha===dayBase.files[name]?.sha)){dayBase=bundle;hideReconciliation();$('tlSaveState').dataset.state='dirty';statusError=false;status('端末の下書きは保持されています。Syncで再送できます。');return}showReconciliation({kind:'local-dirty',date,bundle,document:documentValue,log,reason:'この端末に未保存の変更があります。ローカルを保存するか、GitHubの最新内容を読み直すか選んでください。',leftTitle:'この端末の下書き',rightTitle:'GitHubの最新内容',left:before,right:bundle.files.markdown.text??codec.project(documentValue)});return}
-    suppressDirty=true;try{app.importDailyDocument(documentValue,log);activeExecutionLog=log;lastCanonicalDocument=clone(documentValue);dayBase=bundle;sync.markClean(date);status(bundle.files.json.text?`${date} の共有JSONを読み込みました。`:`${date} のMarkdownを移行候補として読み込みました。`)}finally{suppressDirty=false}
+    // Forced Pull is a local replacement only. Remote data is decoded and
+    // checked above; save the complete local draft before applying it.
+    if(discardLocal){
+      const exported=app.exportDailyDocument();
+      recovery.createBackup(storage,{...recoverySource(date),markdown:before,document:exported.document,log:activeExecutionLog||exported.executionLog,base:dayBase?.dateKey===date?dayBase:null});
+    }
+    suppressDirty=true;try{app.importDailyDocument(documentValue,log);activeExecutionLog=log;lastCanonicalDocument=clone(documentValue);dayBase=bundle;sync.markClean(date);if(discardLocal){drafts().clear(date);clearManualSyncHold(date)}status(bundle.files.json.text?`${date} の共有JSONを読み込みました。`:`${date} のMarkdownを移行候補として読み込みました。`)}finally{suppressDirty=false}
     hideReconciliation();
-    if(needsMigration||projectionMismatch){sync.markDirty(date);pullBusy=false;try{await save(false,{allowBusy:true,explicit:true})}finally{pullBusy=true}}
+    if(!discardLocal&&(needsMigration||projectionMismatch)){sync.markDirty(date);pullBusy=false;try{await save(false,{allowBusy:true,explicit:true})}finally{pullBusy=true}}
     }finally{pullBusy=false;if(sync.isDirty(app.getDate()))scheduleSave()}
   }
   $('tlChooseJSON').onclick=perform(async()=>{if(!reconciliation)return;const state=reconciliation;if(state.kind==='local-dirty'){await saveLocalDraftAgainstLatest();return}app.importDailyDocument(state.document,state.log);activeExecutionLog=state.log;lastCanonicalDocument=clone(state.document);dayBase=state.bundle;hideReconciliation();sync.markDirty(state.date);await save()});
   $('tlChooseMarkdown').onclick=perform(async()=>{if(!reconciliation||reconciliation.kind!=='projection')return;const state=reconciliation,imported=globalThis.TaskLinerDailyDocument.fromMarkdown(state.bundle.files.markdown.text||'',state.date,state.log);app.importDailyDocument(imported.document,imported.executionLog||state.log);activeExecutionLog=imported.executionLog||state.log;lastCanonicalDocument=clone(state.document);dayBase=state.bundle;hideReconciliation();sync.markDirty(state.date);await save()});
-  $('tlChooseReload').onclick=perform(async()=>{if(!reconciliation)return;const date=reconciliation.date;if(sync.isDirty(date)&&!window.confirm('この端末の未保存変更を表示から外し、GitHubの最新内容を読み直しますか？下書きは端末に残ります。'))return;hideReconciliation();await pull({reloadLocal:true})});
-  $('tlChooseKeep').onclick=()=>{hideReconciliation();status('端末の下書きを保持しました。同期する前に内容を確認してください。')};
-  $('tlPull').onclick=perform(pull);$('tlSave').onclick=perform(()=>save(false,{explicit:true}));
+  $('tlChooseReload').onclick=perform(async()=>{if(!reconciliation)return;if(reconciliation.kind==='local-dirty'){await recoverFromGithub();return}hideReconciliation();await pull();if(reconciliation&&!$('tlStatusDialog').open)$('tlStatusDialog').showModal()});
+  $('tlChooseKeep').onclick=()=>{if($('tlStatusDialog').open)$('tlStatusDialog').close();status('端末の下書きを保持しました。Pullから再度選択できます。')};
+  $('tlPull').onclick=perform(async()=>{await pull();if(reconciliation&&!$('tlStatusDialog').open)$('tlStatusDialog').showModal()});$('tlSave').onclick=perform(()=>save(false,{explicit:true}));
   $('tlForceSave').onclick=perform(async()=>{
     if(window.confirm('GitHubの最新内容と端末の下書きを比較して保存しますか？両方で日次タスクが変更されている場合は上書きせず停止します。実行ログはイベントIDを照合して統合します。'))await saveLocalDraftAgainstLatest();
   });
@@ -224,8 +230,15 @@ function createInstance(ownerDocument){
   function isManualSyncHold(date){return storage.getItem(MANUAL_SYNC_HOLD)===recovery.targetKey(recoverySource(date))}
   function setManualSyncHold(date){storage.setItem(MANUAL_SYNC_HOLD,recovery.targetKey(recoverySource(date)))}
   function clearManualSyncHold(date){if(isManualSyncHold(date))storage.removeItem(MANUAL_SYNC_HOLD)}
-  async function recoverFromGithub(){const date=app.getDate(),before=app.exportMarkdown();if(!window.confirm(`${date} の端末下書きをバックアップし、GitHubの共有JSON・Markdown・実行ログから再読込しますか？`))return;recoveryBusy=true;clearTimeout(timer);try{recovery.createBackup(storage,{...recoverySource(date),markdown:before});await pull({reloadLocal:true,allowRecovery:true});status(`${date} の共有データを再読込しました。復旧前のMarkdownは端末内に保存されています。`)}finally{recoveryBusy=false;if(sync.isDirty(app.getDate()))scheduleSave()}}
-  async function restoreRecoveryBackup(){const date=app.getDate(),source=recoverySource(date),backup=recovery.latest(storage,source);if(!backup){status('この日付の復旧前バックアップはありません。');return}if(!window.confirm(`${date} のバックアップを端末に復元しますか？GitHubには自動保存しません。`))return;recoveryBusy=true;clearTimeout(timer);try{recovery.createBackup(storage,{...source,markdown:app.exportMarkdown()});const log=activeExecutionLog||globalThis.TaskLinerExecutionLog.empty(date),imported=globalThis.TaskLinerDailyDocument.fromMarkdown(backup.markdown,date,log);app.importDailyDocument(imported.document,imported.executionLog||log);activeExecutionLog=imported.executionLog||log;lastCanonicalDocument=clone(imported.document);setManualSyncHold(date);sync.markDirty(date);status('バックアップを端末に復元しました。JSONとの照合後、内容を確認してからsyncしてください。');}catch(error){throw error}finally{recoveryBusy=false}}
+  async function recoverFromGithub(){
+    if(saveInFlight||pullBusy||recoveryBusy)throw new Error('保存または読込中です。完了後にもう一度選択してください。');
+    const date=app.getDate();
+    if(!window.confirm(`${date} の未送信変更を破棄し、GitHubの最新JSON・Markdown・実行ログを採用しますか？端末の変更は復旧用バックアップに残します。GitHubには書き込みません。`))return;
+    recoveryBusy=true;clearTimeout(timer);body.inert=true;
+    try{await pull({reloadLocal:true,allowRecovery:true,discardLocal:true});status(`${date} のGitHub版を採用しました。復旧前のJSON・実行ログは端末に保存されています。`)}
+    finally{recoveryBusy=false;body.inert=false;if(sync.isDirty(app.getDate()))scheduleSave()}
+  }
+  async function restoreRecoveryBackup(){const date=app.getDate(),source=recoverySource(date),backup=recovery.latest(storage,source);if(!backup){status('この日付の復旧前バックアップはありません。');return}if(!window.confirm(`${date} のバックアップを端末に復元しますか？GitHubには自動保存しません。`))return;recoveryBusy=true;clearTimeout(timer);try{const current=app.exportDailyDocument();recovery.createBackup(storage,{...source,markdown:current.markdown,document:current.document,log:activeExecutionLog||current.executionLog,base:dayBase});const log=backup.document?(backup.log||globalThis.TaskLinerExecutionLog.empty(date)):(activeExecutionLog||globalThis.TaskLinerExecutionLog.empty(date)),imported=backup.document?{document:globalThis.TaskLinerDailyDocument.validate(backup.document,date),executionLog:log}:globalThis.TaskLinerDailyDocument.fromMarkdown(backup.markdown,date,log);app.importDailyDocument(imported.document,imported.executionLog||log);activeExecutionLog=imported.executionLog||log;lastCanonicalDocument=clone(imported.document);if(backup.document&&backup.base?.dateKey===date)dayBase=backup.base;setManualSyncHold(date);sync.markDirty(date);persistDraft(date,(readDraft(date)?.count||0)+1);status('バックアップを端末に復元しました。JSONとの照合後、内容を確認してからsyncしてください。');}catch(error){throw error}finally{recoveryBusy=false}}
   $('tlRecover').onclick=perform(recoverFromGithub);$('tlRestoreBackup').onclick=perform(restoreRecoveryBackup);
   const menu=$('tlMenu'),toggle=$('tlMenuToggle');
   toggle.onclick=()=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden))};
@@ -285,5 +298,6 @@ function createInstance(ownerDocument){
   queueMicrotask(()=>pull().catch(error=>fail(error)));
   return api;
 }
+
 
 
