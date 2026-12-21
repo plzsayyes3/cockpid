@@ -7,7 +7,7 @@ import './daily-integration.js';
 import './daily-document.js?v=20261210-json';
 import './daily-merge.js?v=20261210-json';
 import './execution-log.js?v=20261210-json';
-import './daily-repository.js?v=20261210-json';
+import './daily-repository.js?v=20261221-sha-guard';
 import './task-note-pull.js';
 import './techo-import.js';
 import './sync.js?v=20261210-json';
@@ -285,4 +285,5 @@ function createInstance(ownerDocument){
   queueMicrotask(()=>pull().catch(error=>fail(error)));
   return api;
 }
+
 

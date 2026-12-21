@@ -46,15 +46,33 @@
       const c=config(),keys=Object.keys(days||{});if(!keys.length)throw failure('TASKLINER_INVALID_DOCUMENT','保存する日付がありません。');
       if(typeof expectedHead!=='string'||!expectedHead)throw failure('TASKLINER_SAVE_CONFLICT','保存前にGitHubから読み込み直してください。');
       keys.forEach(key=>dailyPaths(key,c.folder));
-      const currentHead=await head(c);if(currentHead!==expectedHead)throw failure('TASKLINER_SAVE_CONFLICT','GitHub側が更新されています。ローカル下書きを保持したまま再読込してください。');
-      const {entries}=await entriesAt(c,currentHead),contentsByDay={};
+      // The repository also contains Inbox entries, Master templates and other
+      // days. A different HEAD is not itself a conflict: only changes to the
+      // three canonical files of the affected day(s) can invalidate the draft.
+      // Always use a non-force ref update; if another writer wins the race,
+      // start over from the new head and recheck every target SHA.
+      let baselineChecked=false;
+      for(let attempt=0;attempt<3;attempt++){
+      const currentHead=await head(c);
+      const {commit:baseCommit,entries}=await entriesAt(c,currentHead),contentsByDay={};
+      if(!baselineChecked&&currentHead!==expectedHead){
+        const baseline=await entriesAt(c,expectedHead);
+        for(const dateKey of keys)for(const [name,path] of Object.entries(dailyPaths(dateKey,c.folder))){
+          if(!Object.hasOwn(days[dateKey].expectedSHAs||{},name)||(baseline.entries.get(path)?.sha||null)!==(days[dateKey].expectedSHAs[name]||null))throw failure('TASKLINER_SAVE_CONFLICT','保存元のファイルが一致しません。ローカル下書きを保持しました。');
+        }
+      }
+      baselineChecked=true;
       for(const dateKey of keys){
         const day=days[dateKey],paths=dailyPaths(dateKey,c.folder),files={};
-        for(const [name,path] of Object.entries(paths)){const entry=entries.get(path);files[name]={path,text:null,sha:entry?.sha||null,blobSHA:entry?.sha||null}}
+        for(const [name,path] of Object.entries(paths)){
+          const entry=entries.get(path);files[name]={path,text:null,sha:entry?.sha||null,blobSHA:entry?.sha||null};
+          // Even when not writing the execution log, a remote log change
+          // can invalidate the daily task state, so compare all three files.
+          if(!Object.hasOwn(day.expectedSHAs||{},name)||(files[name].sha||null)!==(day.expectedSHAs[name]||null))throw failure('TASKLINER_SAVE_CONFLICT',`${path} がGitHub側で変更されています。ローカル下書きを保持しました。`);
+        }
         const contents={json:day.document,markdown:day.markdown};if(day.changedLog!==false)contents.log=day.log;
         for(const [name,text] of Object.entries(contents)){
           if(typeof text!=='string')throw failure('TASKLINER_INVALID_DOCUMENT',`${dateKey} ${name}の保存内容がありません。`);
-          if((files[name].sha||null)!==(day.expectedSHAs?.[name]||null))throw failure('TASKLINER_SAVE_CONFLICT',`${paths[name]} がGitHub側で変更されています。ローカル下書きを保持しました。`);
         }
         contentsByDay[dateKey]={paths,contents,files};
       }
@@ -64,12 +82,20 @@
         if(!blob?.sha)throw failure('TASKLINER_REPOSITORY_ERROR','GitHubが保存用データを受け付けませんでした.');
         blobs.push({path:contentsByDay[dateKey].paths[name],mode:'100644',type:'blob',sha:blob.sha});
       }
-      const baseCommit=await request(c,`git/commits/${encode(currentHead)}`),tree=await request(c,'git/trees',{method:'POST',body:JSON.stringify({base_tree:baseCommit.tree.sha,tree:blobs})});
+      const tree=await request(c,'git/trees',{method:'POST',body:JSON.stringify({base_tree:baseCommit.tree.sha,tree:blobs})});
       const commit=await request(c,'git/commits',{method:'POST',body:JSON.stringify({message:`TaskLiner shared days: ${keys.join(', ')}`,tree:tree.sha,parents:[currentHead]})});
-      try{await request(c,`git/refs/heads/${encode(c.branch)}`,{method:'PATCH',body:JSON.stringify({sha:commit.sha,force:false})})}catch(error){let observed=null;try{observed=await head(c)}catch{}if(observed!==commit.sha)throw error}
+      try{await request(c,`git/refs/heads/${encode(c.branch)}`,{method:'PATCH',body:JSON.stringify({sha:commit.sha,force:false})})}catch(error){
+        let observed=null;try{observed=await head(c)}catch{}
+        if(observed!==commit.sha){
+          if(error.code==='TASKLINER_SAVE_CONFLICT'&&observed&&observed!==currentHead&&attempt<2)continue;
+          throw error;
+        }
+      }
       const verifiedEntries=await entriesAt(c,commit.sha),results={};
       for(const dateKey of keys){const day=contentsByDay[dateKey],verified=await snapshot(c,dateKey,commit.sha,verifiedEntries.entries);for(const [name,text] of Object.entries(day.contents))if(verified.files[name]?.text!==text)throw failure('TASKLINER_SAVE_VERIFY_FAILED',`${day.paths[name]} の保存後確認に失敗しました。再読込して状態を確認してください。`);results[dateKey]={dateKey,headSHA:commit.sha,files:verified.files,paths:day.paths,changed:Object.keys(day.contents)}}
       return{headSHA:commit.sha,days:results};
+      }
+      throw failure('TASKLINER_SAVE_CONFLICT','GitHub側の更新が続いています。ローカル下書きを保持しました。');
     }
     async function commitDay({dateKey,document,markdown,log,expectedHead,expectedSHAs={},changedLog=true}){
       return(await commitDays({days:{[dateKey]:{document,markdown,log,expectedSHAs,changedLog}},expectedHead})).days[dateKey];
@@ -78,3 +104,4 @@
   }
   return{dailyPaths,createRepository};
 });
+
