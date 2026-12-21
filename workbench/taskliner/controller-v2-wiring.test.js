@@ -59,3 +59,10 @@ test('V2 specified completion distinguishes finish only from finish and next, an
   assert.match(source, /next=startNext\?nextTaskAfterV2\(tasks,running.taskID\):null/);
   assert.match(source, /v2Session\.undo\(v2Date\(\),undo.before,undo.after\)/);
 });
+
+test('V2 omits redundant header and keeps routine feedback in status details',()=>{
+  assert.doesNotMatch(source,/id="tlV2Close"/);
+  assert.doesNotMatch(source,/<strong>TaskLiner V2<\/strong>/);
+  assert.match(source,/id="tlV2Message"[^>]*hidden/);
+  assert.match(source,/message\.hidden=!text\|\|!/);
+});

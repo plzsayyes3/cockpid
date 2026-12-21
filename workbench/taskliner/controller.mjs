@@ -45,7 +45,7 @@ function createInstance(ownerDocument){
   const body=root.querySelector('.tl-body'),$=id=>root.getElementById(id);
   const v2Panel=ownerDocument.createElement('section');v2Panel.hidden=true;v2Panel.style.cssText='height:100%;min-height:0;overflow:auto;padding:16px;box-sizing:border-box;background:var(--panel);color:var(--text)';
   v2Panel.className='tl-v2-panel';
-  v2Panel.innerHTML='<header class="tl-v2-header"><strong>TaskLiner V2</strong><button id="tlV2Close" type="button">V1へ戻る</button></header><p id="tlV2Message" role="status" aria-live="polite"></p><div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><button id="tlV2Undo" type="button" disabled>↶ 元に戻す</button><button id="tlV2AddToggle" type="button" aria-expanded="false">＋ 追加</button></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了時刻を指定</h3><label>終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit" value="end-only">指定時刻で終了</button><button type="submit" value="next">指定時刻で終了して次へ</button></div></form></dialog>';
+  v2Panel.innerHTML='<p id="tlV2Message" role="status" aria-live="polite" hidden></p><div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><button id="tlV2Undo" type="button" disabled>↶ 元に戻す</button><button id="tlV2AddToggle" type="button" aria-expanded="false">＋ 追加</button></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了時刻を指定</h3><label>終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit" value="end-only">指定時刻で終了</button><button type="submit" value="next">指定時刻で終了して次へ</button></div></form></dialog>';
   body.insertBefore(v2Panel,root.querySelector('.tl-scroll'));
   $('tlAppContent').innerHTML=appMarkup;
   // Running controls stay immediately above the list, not in a bottom overlay.
@@ -111,7 +111,12 @@ function createInstance(ownerDocument){
   new MutationObserver(refreshStatus).observe($('tlSaveState'),{attributes:true,attributeFilter:['data-state']});
 
   let v2Session=null,v2Settings=null,v2Busy=false,v2Loading=false,v2Error=null,v2AddOpen=false;
-  const v2Message=text=>{v2Panel.querySelector('#tlV2Message').textContent=text};
+  const v2Message=text=>{
+    const message=v2Panel.querySelector('#tlV2Message');
+    message.textContent=text;
+    // Keep routine status in the existing status detail, and show actionable warnings inline.
+    message.hidden=!text||!/(できません|ありません|未送信|保留中|保持しています|停止)/.test(text);
+  };
   const v2Date=()=>app.getDate();
   const v2Store=createIndexedTaskStore();
   let v2LocalRepository, v2Namespace, v2Undo=null;
@@ -261,7 +266,6 @@ function createInstance(ownerDocument){
     if(isV2){await refreshV2();if(!v2InitialPull){v2InitialPull=true;void syncV2(false).catch(()=>{})}}else{scroll.scrollTop=rememberedScrollTop;app.refresh()}
   }
   $('tlDataMode').onchange=event=>applyDataMode(event.currentTarget.value);
-  v2Panel.querySelector('#tlV2Close').onclick=()=>applyDataMode('v1');
   v2Panel.querySelector('#tlV2GenerateRepeats').onclick=()=>v2Action(async()=>{if(!v2Session?.current())throw new Error('先にJSON V2を読み込んでください。');const date=v2Date(),catalog=await createTemplateStoreV2(v2Repository()).load();if(date!==v2Date())throw new Error('日付が変わったため生成を中止しました。');const generated=generateDueRepeatsV2({dateKey:date,masters:catalog.masters,repeats:catalog.repeats,existingTasks:v2Session.current().daily.tasks});if(!generated.length){v2Message('今日生成できるRepeatはありません。');return}await v2Session.addMany(date,generated);await refreshV2();v2Message(`Repeatから${generated.length}件を追加しました。`)});
   v2Panel.querySelector('#tlV2HideCompleted').onchange=()=>{const result=v2Session?.current();if(result)renderV2({status:'ready',...result,pendingOperations:v2Session.pending(v2Date()).length})};
   v2Panel.querySelector('#tlV2AddToggle').onclick=event=>{v2AddOpen=!v2AddOpen;event.currentTarget.setAttribute('aria-expanded',String(v2AddOpen));v2Panel.querySelector('#tlV2Add').hidden=!v2AddOpen};
