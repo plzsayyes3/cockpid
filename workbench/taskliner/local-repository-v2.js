@@ -71,7 +71,25 @@ function mergeDay(date, base, local, remote) {
   if (!b || !l || !r) throw conflict('日次データが移動または削除されています。端末の記録を保持しています。');
   const daily = mergeDailyV2({ base: decodeDailyV2(b, date), local: decodeDailyV2(l, date), remote: decodeDailyV2(r, date) });
   const log = files => textOf(files, paths.log) ? decodeExecutionLogV2(textOf(files, paths.log), date) : emptyLog(date);
-  const logs = mergeExecutionLogV2({ base: log(base), local: log(local), remote: log(remote) });
+  const baseLog = log(base), localLog = log(local), remoteLog = log(remote);
+  // An undo may remove previously synced events. Only accept a deletion if
+  // the other side has kept the exact event and has not extended its execution.
+  const removed = new Set();
+  const equalEvent = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+  for (const event of baseLog.events) {
+    const left = localLog.events.find(item => item.eventID === event.eventID);
+    const right = remoteLog.events.find(item => item.eventID === event.eventID);
+    if (left && right) continue;
+    const other = left || right;
+    if (other && !equalEvent(other, event)) throw conflict('取り消し対象の実行ログが別の端末で変更されています。');
+    const opposite = left ? localLog : remoteLog;
+    if (opposite.events.some(item => item.taskID === event.taskID && !baseLog.events.some(old => old.eventID === item.eventID))) {
+      throw conflict('取り消し対象のタスクに別の実行記録が追加されています。');
+    }
+    removed.add(event.eventID);
+  }
+  const withoutRemoved = document => ({ ...document, events: document.events.filter(event => !removed.has(event.eventID)) });
+  const logs = mergeExecutionLogV2({ base: withoutRemoved(baseLog), local: withoutRemoved(localLog), remote: withoutRemoved(remoteLog) });
   if (daily.conflicts.length || logs.conflicts.length || daily.document.tasks.filter(task => task.status === 'running').length > 1) {
     throw conflict('同じタスクまたは実行ログに競合があります。端末の変更を保持しています。');
   }

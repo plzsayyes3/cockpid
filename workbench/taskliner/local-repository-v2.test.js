@@ -40,3 +40,22 @@ test('edits during upload survive and are sent on the following sync',async()=>{
 test('simultaneous starts on different devices are stopped before upload',async()=>{
   const f=fixture(), repo=f.open(), s=f.session(repo);await s.load(date);await s.perform(date,first,'started');f.editRemote(d=>Object.assign(d.tasks[1],{status:'running',activeExecutionID:crypto.randomUUID(),startedAt:'2026-12-21T01:00:00Z'}));await assert.rejects(repo.sync(date),/競合/);assert.equal((await repo.status(date)).count,1);
 });
+
+test('undo restores both task and execution log even after sync',async()=>{
+  const f=fixture(), repo=f.open(), session=f.session(repo);await session.load(date);
+  await session.perform(date,first,'started');const before=session.current();
+  await session.perform(date,first,'completed');await session.perform(date,second,'started');const after=session.current();
+  await repo.sync(date);await session.load(date);
+  await session.undo(date,before,after);await repo.sync(date);
+  assert.equal(f.remoteDaily().tasks[0].status,'running');
+  assert.equal(f.remoteDaily().tasks[1].status,'todo');
+  assert.equal(f.remoteLog().events.length,1);
+  assert.equal(f.remoteLog().events[0].kind,'started');
+});
+test('undo refuses a stale snapshot after another task edit',async()=>{
+  const f=fixture(), repo=f.open(), session=f.session(repo);await session.load(date);
+  const before=session.current();await session.perform(date,first,'started');const after=session.current();
+  await session.update(date,second,{title:'later change'});
+  await assert.rejects(session.undo(date,before,after),/元に戻せません/);
+  assert.equal(session.current().daily.tasks[1].title,'later change');
+});
