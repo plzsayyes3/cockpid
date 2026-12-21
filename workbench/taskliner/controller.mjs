@@ -44,7 +44,7 @@ function createInstance(ownerDocument){
   const body=root.querySelector('.tl-body'),$=id=>root.getElementById(id);
   const v2Panel=ownerDocument.createElement('section');v2Panel.hidden=true;v2Panel.style.cssText='height:100%;min-height:0;overflow:auto;padding:16px;box-sizing:border-box;background:var(--panel);color:var(--text)';
   v2Panel.className='tl-v2-panel';
-  v2Panel.innerHTML='<header class="tl-v2-header"><strong>TaskLiner V2</strong><span id="tlV2State" role="status" aria-live="polite"></span><button id="tlV2Replay" type="button">Sync</button><button id="tlV2Reload" type="button">Pull</button><button id="tlV2Close" type="button">V1へ戻る</button></header><p id="tlV2Message" role="status" aria-live="polite"></p><div id="tlV2Current" class="tl-v2-current" hidden></div><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><form id="tlV2Add" class="tl-v2-add"><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">＋ 追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div>';
+  v2Panel.innerHTML='<header class="tl-v2-header"><strong>TaskLiner V2</strong><button id="tlV2Close" type="button">V1へ戻る</button></header><p id="tlV2Message" role="status" aria-live="polite"></p><div id="tlV2Current" class="tl-v2-current" hidden></div><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><form id="tlV2Add" class="tl-v2-add"><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">＋ 追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div>';
   body.insertBefore(v2Panel,root.querySelector('.tl-scroll'));
   $('tlAppContent').innerHTML=appMarkup;
   // Running controls stay immediately above the list, not in a bottom overlay.
@@ -77,9 +77,22 @@ function createInstance(ownerDocument){
   };
   callbacks.self=callbacks;const window=callbacks;
   let statusError=false,saveInFlight=null,verifiedDay=null,verifiedAt=null;
+  let v2VerifiedDate=null,v2VerifiedAt=null;
   const status=text=>{if(!statusError)$('tlStatus').textContent=text;refreshStatus()};
   const fail=error=>{statusError=true;$('tlStatus').textContent=error?.message||String(error);if(reconciliation)$('tlReconcileReason').textContent=$('tlStatus').textContent;refreshStatus()};
   function refreshStatus(){
+    if(selectedDataMode==='v2'){
+      const date=app?.getDate(),pending=v2Session?.pending(date)||[],working=v2Loading?'読込中…':v2Busy?'処理中…':'',verified=!!(date&&v2VerifiedDate===date);
+      const view=syncStatusView({state:v2Error?'error':'',dirty:pending.length>0,count:pending.length,working,verified,error:!!v2Error});
+      const bar=$('tlStatusBar'),label=$('tlSaveState'),time=$('tlStatusTime');
+      $('tlForceSave').hidden=true;
+      if(label.textContent!==view.label)label.textContent=view.label;
+      bar.dataset.tone=view.tone;bar.dataset.alert=String(view.tone==='alert');
+      time.textContent=view.tone==='current'&&v2VerifiedAt?new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo',hourCycle:'h23'}).format(v2VerifiedAt):'';
+      time.hidden=!time.textContent;
+      $('tlStatusDetail').textContent=[view.label,time.textContent?'最終確認: '+time.textContent+' (JST)':'',v2Panel.querySelector('#tlV2Message')?.textContent,pending.length?'端末に保持した変更はSyncで再送できます。':''].filter(Boolean).join('\\n');
+      return;
+    }
     const state=$('tlSaveState').dataset.state||'',date=app?.getDate(),dirty=!!(date&&sync.isDirty(date));
     const working=pullBusy?'読込中…':saveInFlight||state==='saving'?'同期中…':recoveryBusy?'復旧処理中…':'';
     const view=syncStatusView({state,dirty,count:dirty?readDraft(date)?.count:0,working,verified:!!(date&&verifiedDay===date),error:statusError});
@@ -96,18 +109,18 @@ function createInstance(ownerDocument){
   $('tlStatusClose').onclick=()=>{$('tlStatusDialog').close()};
   new MutationObserver(refreshStatus).observe($('tlSaveState'),{attributes:true,attributeFilter:['data-state']});
 
-  let v2Session=null,v2Settings=null,v2Busy=false,v2Loading=false;
+  let v2Session=null,v2Settings=null,v2Busy=false,v2Loading=false,v2Error=null;
   const v2Message=text=>{v2Panel.querySelector('#tlV2Message').textContent=text};
   const v2Date=()=>app.getDate();
   const v2Repository=()=>sync.v2Repository(request);
   function renderV2(result){
-    const state=v2Panel.querySelector('#tlV2State'),list=v2Panel.querySelector('#tlV2Tasks'),form=v2Panel.querySelector('#tlV2Add'),current=v2Panel.querySelector('#tlV2Current');
-    state.textContent=result.pendingOperations?`未送信 ${result.pendingOperations}件`:'';list.replaceChildren();form.hidden=result.status!=='ready';
+    const list=v2Panel.querySelector('#tlV2Tasks'),form=v2Panel.querySelector('#tlV2Add'),current=v2Panel.querySelector('#tlV2Current');
+    list.replaceChildren();form.hidden=result.status!=='ready';
     if(result.status==='missing'){current.hidden=true;v2Message('この日のJSON V2データはありません。V1の元データと照合してから移行します。既存データは変更していません。');return}
     const tasks=[...result.daily.tasks].sort((a,b)=>a.orderKey.localeCompare(b.orderKey)),running=tasks.find(task=>task.status==='running');
     current.hidden=!running;
     if(running){current.replaceChildren();const title=ownerDocument.createElement('strong');title.textContent=running.title;const estimatedEnd=estimatedCompletionAtV2(running);const details=ownerDocument.createElement('span');details.textContent=`見積もり ${running.estimateMinutes}分${estimatedEnd?` · 終了予定 ${estimatedEnd.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'})}`:''}`;const finishNow=ownerDocument.createElement('button');finishNow.type='button';finishNow.textContent='今終了して次へ';finishNow.onclick=()=>finishAndStartNextV2(running,'now');const finishEstimate=ownerDocument.createElement('button');finishEstimate.type='button';finishEstimate.textContent='見積もり通り終了して次へ';finishEstimate.disabled=!estimatedEnd;finishEstimate.onclick=()=>finishAndStartNextV2(running,'estimate');current.append(title,details,finishNow,finishEstimate)}
-    v2Message(`${result.dateKey} · JSON V2`);
+    v2Message('');
     const hideCompleted=v2Panel.querySelector('#tlV2HideCompleted').checked;
     tasks.forEach((task,index)=>{
       if(hideCompleted&&task.status==='completed')return;
@@ -154,15 +167,14 @@ function createInstance(ownerDocument){
   });}
   function reorderV2(tasks,from,to,dateKey){if(to<0||to>=tasks.length)return;const order=tasks.map(task=>task.taskID),[moved]=order.splice(from,1);order.splice(to,0,moved);v2Action(async()=>{await v2Session.reorder(dateKey,order);await refreshV2()})}
   async function refreshV2(){
-    if(v2Loading)return;v2Loading=true;v2Message('JSON V2を読み込んでいます…');
-    try{const date=v2Date();v2Session=createDailySessionV2({repository:v2Repository(),storage,now:()=>new Date()});const result=await v2Session.load(date);if(date!==v2Date())throw new Error('日付が変わったため表示を更新しませんでした。');
+    if(v2Loading)return;v2Loading=true;v2Error=null;v2Message('JSON V2を読み込んでいます…');refreshStatus();
+    try{const date=v2Date();v2Session=createDailySessionV2({repository:v2Repository(),storage,now:()=>new Date()});const result=await v2Session.load(date);if(date!==v2Date())throw new Error('日付が変わったため表示を更新しませんでした。');v2VerifiedDate=date;v2VerifiedAt=new Date();
       const settingsFile=await v2Repository().readSettings();v2Settings=settingsFile.text?decodeSettingsV2(settingsFile.text):null;
       const sections=(v2Settings?.sections||[]).filter(section=>section.enabled).sort((a,b)=>a.displayOrder-b.displayOrder),select=v2Panel.querySelector('select[name="section"]');select.replaceChildren();for(const section of sections){const option=ownerDocument.createElement('option');option.value=section.sectionID;option.textContent=section.name;select.append(option)}
-      if(sections.length===0)v2Message(result.status==='missing'?'この日のJSON V2データはありません。既存タスクは変更していません。V1からの移行内容を確認してから初期移行が必要です。':'有効な時間帯設定がないため追加できません。');
-      renderV2(result);if(sections.length===0&&result.status==='ready')v2Panel.querySelector('#tlV2Add').hidden=true;
-    }catch(error){v2Message(`読み込めませんでした。既存データは変更していません。${error.message}`)}finally{v2Loading=false}
+      renderV2(result);if(sections.length===0&&result.status==='ready'){v2Message('有効な時間帯設定がないため追加できません。');v2Panel.querySelector('#tlV2Add').hidden=true}
+    }catch(error){v2Error=error;v2Message(`読み込めませんでした。既存データは変更していません。${error.message}`)}finally{v2Loading=false;refreshStatus()}
   }
-  async function v2Action(action){if(v2Busy)return;v2Busy=true;try{await action()}catch(error){v2Message(`処理できませんでした。保存前の内容を保持しています。${error.message}`)}finally{v2Busy=false}}
+  async function v2Action(action){if(v2Busy)return;v2Busy=true;v2Error=null;refreshStatus();try{await action()}catch(error){v2Error=error;v2Message(`処理できませんでした。保存前の内容を保持しています。${error.message}`)}finally{v2Busy=false;refreshStatus()}}
   async function applyDataMode(mode,{persist=true}={}){
     selectedDataMode=mode==='v2'?'v2':'v1';$('tlDataMode').value=selectedDataMode;
     if(persist)storage.setItem('taskliner_data_mode_v1',selectedDataMode);
@@ -171,8 +183,6 @@ function createInstance(ownerDocument){
   }
   $('tlDataMode').onchange=event=>applyDataMode(event.currentTarget.value);
   v2Panel.querySelector('#tlV2Close').onclick=()=>applyDataMode('v1');
-  v2Panel.querySelector('#tlV2Reload').onclick=refreshV2;
-  v2Panel.querySelector('#tlV2Replay').onclick=()=>v2Action(async()=>{if(!v2Session)throw new Error('先にJSON V2を読み込んでください。');const result=await v2Session.replay(v2Date());await refreshV2();v2Message(`保留操作を確認しました。残り ${result.remaining}件。`) });
   v2Panel.querySelector('#tlV2GenerateRepeats').onclick=()=>v2Action(async()=>{if(!v2Session?.current())throw new Error('先にJSON V2を読み込んでください。');const date=v2Date(),catalog=await createTemplateStoreV2(v2Repository()).load();if(date!==v2Date())throw new Error('日付が変わったため生成を中止しました。');const generated=generateDueRepeatsV2({dateKey:date,masters:catalog.masters,repeats:catalog.repeats,existingTasks:v2Session.current().daily.tasks});if(!generated.length){v2Message('今日生成できるRepeatはありません。');return}await v2Session.addMany(date,generated);await refreshV2();v2Message(`Repeatから${generated.length}件を追加しました。`)});
   v2Panel.querySelector('#tlV2HideCompleted').onchange=()=>{const result=v2Session?.current();if(result)renderV2({status:'ready',...result,pendingOperations:v2Session.pending(v2Date()).length})};
   v2Panel.querySelector('#tlV2Add').onsubmit=event=>{event.preventDefault();const form=event.currentTarget;const fields=new FormData(form);const sectionID=String(fields.get('section')||'');if(!sectionID){v2Message('時間帯設定がありません。V2設定を先に確認してください。');return}const url=String(fields.get('link')||'').trim();v2Action(async()=>{await v2Session.add(v2Date(),{title:fields.get('title'),estimateMinutes:Number(fields.get('estimate')),sectionID,plannedTime:String(fields.get('plannedTime')||'')||undefined,link:url?{url,label:new URL(url).hostname}:undefined});form.reset();form.elements.estimate.value='5';await refreshV2()})};
@@ -351,7 +361,7 @@ function createInstance(ownerDocument){
   $('tlChooseMarkdown').onclick=perform(async()=>{if(!reconciliation||reconciliation.kind!=='projection')return;const state=reconciliation,imported=globalThis.TaskLinerDailyDocument.fromMarkdown(state.bundle.files.markdown.text||'',state.date,state.log);app.importDailyDocument(imported.document,imported.executionLog||state.log);activeExecutionLog=imported.executionLog||state.log;lastCanonicalDocument=clone(state.document);dayBase=state.bundle;hideReconciliation();sync.markDirty(state.date);await save()});
   $('tlChooseReload').onclick=perform(async()=>{if(!reconciliation)return;if(reconciliation.kind==='local-dirty'){if(reconciliation.date!==app.getDate())throw new Error('Pullから当日の内容を再確認してください。');await recoverFromGithub();return}hideReconciliation();await pull();if(reconciliation&&!$('tlStatusDialog').open)$('tlStatusDialog').showModal()});
   $('tlChooseKeep').onclick=()=>{if(saveInFlight||pullBusy||recoveryBusy)return;if($('tlStatusDialog').open)$('tlStatusDialog').close();statusError=false;status('上書きせず保留しました。Pullから再度選択できます。')};
-  $('tlPull').onclick=perform(async()=>{await pull();if(reconciliation&&!$('tlStatusDialog').open)$('tlStatusDialog').showModal()});$('tlSave').onclick=perform(()=>save(false,{explicit:true}));
+  $('tlPull').onclick=perform(async()=>{if(selectedDataMode==='v2'){await refreshV2();return}await pull();if(reconciliation&&!$('tlStatusDialog').open)$('tlStatusDialog').showModal()});$('tlSave').onclick=perform(async()=>{if(selectedDataMode!=='v2')return save(false,{explicit:true});if(!v2Session)throw new Error('先にJSON V2を読み込んでください。');const result=await v2Session.replay(v2Date());await refreshV2();v2Message(`保留操作を確認しました。残り ${result.remaining}件。`);refreshStatus()});
   $('tlForceSave').onclick=perform(async()=>{
     if(window.confirm('GitHubの最新内容と端末の下書きを比較して保存しますか？両方で日次タスクが変更されている場合は上書きせず停止します。実行ログはイベントIDを照合して統合します。'))await saveLocalDraftAgainstLatest();
   });
