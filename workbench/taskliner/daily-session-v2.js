@@ -54,6 +54,17 @@ export function createDailySessionV2({ repository, storage = globalThis.localSto
   return {
     load,
     current() { return snapshot ? structuredClone(snapshot) : null; },
+    async prepareDay(dateKey, build) {
+      const paths=dailyV2Paths(dateKey);
+      const stored=await repository.readFiles([paths.daily,paths.log]);
+      const daily=stored.files[paths.daily]?.text?decodeDailyV2(stored.files[paths.daily].text,dateKey):null;
+      const executionLog=stored.files[paths.log]?.text?decodeExecutionLogV2(stored.files[paths.log].text,dateKey):{schemaVersion:2,operationalDate:dateKey,events:[]};
+      const result=await build(daily);
+      if(result.alreadyPrepared)return result;
+      await repository.commitV2Changes({expectedHead:stored.headSHA,files:{[paths.daily]:encodeDailyV2(result.daily),[paths.log]:encodeExecutionLogV2(executionLog)}});
+      await load(dateKey);
+      return result;
+    },
     async undo(dateKey, before, after) {
       const current = requireDay(dateKey);
       if (!before || !after || before.dateKey !== dateKey || after.dateKey !== dateKey
