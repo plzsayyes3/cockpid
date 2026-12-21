@@ -57,7 +57,7 @@ test('force Pull recovery stores a complete canonical draft, execution log and c
 test('conflict choice opens after explicit Pull and force Pull does not write to GitHub',()=>{
   const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'controller.mjs'),'utf8');
   assert.match(source,/tlChooseReload'\)\.hidden=false/);
-  assert.match(source,/tlPull'\)\.onclick=perform\(async\(\)=>\{if\(selectedDataMode==='v2'\)\{await refreshV2\(\);return\}await pull\(\);if\(reconciliation/);
+  assert.match(source,/tlPull'\)\.onclick=perform\(async\(\)=>\{if\(selectedDataMode==='v2'\)\{await syncV2\(false\);return\}await pull\(\);if\(reconciliation/);
   assert.match(source,/discardLocal:true/);
   assert.match(source,/if\(!discardLocal&&\(needsMigration\|\|projectionMismatch\)\)/);
   assert.match(source,/if\(discardLocal\)\{\s*const exported=app.exportDailyDocument\(\);\s*recovery.createBackup/);
