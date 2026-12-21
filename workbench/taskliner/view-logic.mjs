@@ -34,3 +34,14 @@ export function draftStorage(storage,config){
     clear(date){storage.removeItem(key(date))}
   };
 }
+
+// Never label cached or unverified content as the latest GitHub revision.
+export function syncStatusView({state='',dirty=false,count=0,working='',verified=false,error=false}={}){
+  const pending=dirty?'未同期の変更 '+Math.max(1,Number(count)||0)+'件':'';
+  if(working)return {tone:'busy',label:[working,pending].filter(Boolean).join(' · ')};
+  if(state==='conflict')return {tone:'alert',label:['競合あり',pending].filter(Boolean).join(' · ')};
+  if(error||state==='error')return {tone:'alert',label:['同期エラー',pending].filter(Boolean).join(' · ')};
+  if(dirty)return {tone:'pending',label:pending};
+  if(verified)return {tone:'current',label:'同期済み · 最新確認済み'};
+  return {tone:'idle',label:'未確認 · Pull待ち'};
+}

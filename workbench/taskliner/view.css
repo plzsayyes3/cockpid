@@ -93,12 +93,17 @@
 .tl-body .tl-menu .add-form button{grid-column:auto!important;padding:3px 5px!important}
 .tl-body .tl-menu .toolbar{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:5px!important;margin:0 0 8px!important}
 .tl-body .tl-menu .section-menu,.tl-body .tl-menu .task-action-settings{position:static;width:100%;max-height:none;box-shadow:none;margin-bottom:8px}
-.tl-status-bar{flex:none;display:flex;align-items:center;gap:6px;min-width:0;width:100%;padding:3px max(10px,env(safe-area-inset-right,0px)) max(3px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));border:0;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:11px;line-height:1.3;text-align:left;white-space:nowrap}
-.tl-status-bar[hidden]{display:none!important}
-.tl-status-bar #tlSaveState{flex:none}
-.tl-status-bar #tlStatus{display:none;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tl-status-bar{box-sizing:border-box;flex:none;display:flex;align-items:center;gap:7px;min-width:0;width:100%;min-height:29px;padding:5px max(10px,env(safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));border:0;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font:12px/1.4 system-ui,sans-serif;text-align:left;white-space:nowrap;cursor:pointer}
+.tl-status-bar::before{content:'';width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
+.tl-status-bar #tlSaveState{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:inherit;font-size:12px;font-weight:650}
+.tl-status-bar #tlStatusTime{flex:none;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.tl-status-bar #tlStatus{display:none;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 .tl-status-bar[data-alert=true] #tlStatus{display:block}
-.tl-status-bar[data-alert=true]{color:var(--danger)}
+.tl-status-bar[data-tone=current]{color:#236b43}
+.tl-status-bar[data-tone=pending]{color:#875800}
+.tl-status-bar[data-tone=busy]{color:#245e88}
+.tl-status-bar[data-tone=alert]{color:#a23d3d}
+.tl-status-chevron{margin-left:auto;flex:none;color:var(--muted);font-size:16px;line-height:1}
 #tlStatusDialog{width:min(420px,calc(100% - 24px));max-height:70vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:16px}
 #tlStatusDetail{white-space:pre-wrap;overflow-wrap:anywhere}
 .tl-compact .task:not(.task-selected){padding:4px 6px!important;align-items:center;gap:5px!important}

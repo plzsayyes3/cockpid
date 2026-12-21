@@ -43,7 +43,7 @@ export default `
   <div class="tl-reconcile-actions"><button id="tlChooseJSON" type="button">JSONからMarkdownを作り直す</button><button id="tlChooseMarkdown" type="button">MarkdownをJSONへ取り込む</button><button id="tlChooseReload" type="button">GitHub版を残す（強制Pull）</button><button id="tlChooseKeep" type="button">保留（上書きしない）</button></div>
 </section>
 <div class="tl-scroll"><div id="tlAppContent"></div></div>
-<button id="tlStatusBar" class="tl-status-bar" type="button" hidden aria-label="同期状態の詳細"><span id="tlSaveState" role="status" aria-live="polite"></span><span id="tlStatus"></span></button>
+<button id="tlStatusBar" class="tl-status-bar" type="button" data-tone="idle" aria-label="同期状態の詳細"><span id="tlSaveState" role="status" aria-live="polite">未確認 · Pull待ち</span><span id="tlStatusTime" hidden></span><span id="tlStatus"></span><span class="tl-status-chevron" aria-hidden="true">›</span></button>
 <dialog id="tlStatusDialog"><h3>同期状態</h3><p id="tlStatusDetail"></p><button id="tlStatusClose" type="button">閉じる</button></dialog>
 <div id="tlNote" class="tl-note" hidden><header><strong id="tlNoteTitle"></strong><button id="tlNoteClose" type="button">閉じる</button></header><article id="tlNoteBody"></article></div>
 `;
