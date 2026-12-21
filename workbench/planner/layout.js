@@ -12,7 +12,8 @@
    Object.freeze({id:'daily',label:'Daily',side:'memo',icon:'▤'}),
    Object.freeze({id:'calendar',label:'Calendar',side:'calendar',icon:'▦',src:'../calendar.html'}),
    Object.freeze({id:'tasks',label:'Tasks',side:'tasks',icon:'✓'}),
-   Object.freeze({id:'onhand',label:'On Hand',side:'onhand',icon:'◇',src:'../onhand.html'}),
+   Object.freeze({id:'ai',label:'AIアドバイス',side:'ai',icon:'✦',src:'../advice.html'}),
+   Object.freeze({id:'inboxDaily',label:'Inbox→Daily',side:'inboxDaily',icon:'⇢',src:'../inbox/?from=merge'}),
    Object.freeze({id:'cards',label:'Cards',side:'cards',icon:'▥',src:'../cards.html?v=20261201-extracted2'}),
    Object.freeze({id:'display',label:'調整',side:'memo',icon:'⚙'})
  ]);
@@ -20,4 +21,5 @@
  function indexedLayout(viewportWidth){return Number(viewportWidth)>0&&Number(viewportWidth)<=SP_MAX_WIDTH}
  return{layout,indexedLayout,page,pages,SP_MAX_WIDTH};
 });
+
 

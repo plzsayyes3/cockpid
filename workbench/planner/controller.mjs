@@ -1,6 +1,6 @@
 import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261221-taskliner-v2-phase1';
-import {createNotebook} from './notebook.mjs?v=20261221-sp-index';
-import './layout.js?v=20261221-sp-index';
+import {createNotebook} from './notebook.mjs?v=20261221-book-index2';
+import './layout.js?v=20261221-book-index2';
 
 let instance;
 export function mount(container){
@@ -11,7 +11,7 @@ export function mount(container){
 function createPlanner(ownerDocument){
   const element=ownerDocument.createElement('div');element.dataset.planner='native';element.style.cssText='height:100%;min-height:0';
   const root=element.attachShadow({mode:'open'});
-  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261221-sp-index',import.meta.url)}"><div class="planner" aria-label="システム手帳"><section class="planner-panel" data-side="tasks" aria-label="タスクのページ"><div class="page-content" id="tasks"></div><button class="page-band" id="taskBand" type="button" aria-label="タスクを大きく開く" aria-expanded="false"><span>タスク</span><span aria-hidden="true">‹</span></button></section><section class="planner-panel" data-side="memo" aria-label="メモのページ"><div class="page-content" id="memo"></div><button class="page-band" id="memoBand" type="button" aria-label="メモを大きく開く" aria-expanded="false"><span>メモ</span><span aria-hidden="true">›</span></button></section></div>`;
+  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261221-book-index2',import.meta.url)}"><div class="planner" aria-label="システム手帳"><section class="planner-panel" data-side="tasks" aria-label="タスクのページ"><div class="page-content" id="tasks"></div><button class="page-band" id="taskBand" type="button" aria-label="タスクを大きく開く" aria-expanded="false"><span>タスク</span><span aria-hidden="true">‹</span></button></section><section class="planner-panel" data-side="memo" aria-label="メモのページ"><div class="page-content" id="memo"></div><button class="page-band" id="memoBand" type="button" aria-label="メモを大きく開く" aria-expanded="false"><span>メモ</span><span aria-hidden="true">›</span></button></section></div>`;
   const $=id=>root.getElementById(id),book=root.querySelector('.planner'),panels=[...root.querySelectorAll('.planner-panel')];
   const layout=globalThis.DuoPlannerLayout,view=ownerDocument.defaultView;
   const spQuery=view.matchMedia('(max-width: '+layout.SP_MAX_WIDTH+'px)');
@@ -109,5 +109,6 @@ function createPlanner(ownerDocument){
   spQuery.addEventListener('change',draw);
   return{element,attachTaskliner(){if(!spQuery.matches||indexTab==='tasks')ensureTaskliner();draw()},setVisible(value){visible=value;draw()},getDailyDate:daily.getDate};
 }
+
 
 

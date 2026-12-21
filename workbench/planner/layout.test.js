@@ -18,8 +18,8 @@ test('SP book uses the Workbench 720px boundary, independent of keyboard height 
  for(const width of [0,721,1024,1440])assert.equal(indexedLayout(width),false);
 });
 test('SP index order preserves native memo and TaskLiner pages, with only existing app URLs embedded',()=>{
- const {pages,page}=require(file);assert.deepEqual(pages.map(p=>p.id),['write','inbox','daily','calendar','tasks','onhand','cards','display']);
- assert.deepEqual(pages.filter(p=>p.src).map(p=>p.id),['calendar','onhand','cards']);
+ const {pages,page}=require(file);assert.deepEqual(pages.map(p=>p.id),['write','inbox','daily','calendar','tasks','ai','inboxDaily','cards','display']);
+ assert.deepEqual(pages.filter(p=>p.src).map(p=>p.id),['calendar','ai','inboxDaily','cards']);
  assert.equal(page('tasks').side,'tasks');assert.equal(page('tasks').src,undefined);
  assert.equal(page('write').side,'memo');assert.equal(page('invalid').id,'write');
 });
