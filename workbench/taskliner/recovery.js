@@ -40,6 +40,19 @@
     }
     return null;
   }
-  return{createBackup,latest,targetKey};
+  function sameDayRevision(reviewed,current){
+    return Boolean(reviewed?.dateKey&&reviewed.dateKey===current?.dateKey&&
+      ['json','markdown','log'].every(name=>reviewed.files?.[name]&&current.files?.[name]&&
+        reviewed.files[name].path===current.files[name].path&&reviewed.files[name].sha===current.files[name].sha));
+  }
+  async function replaceRemoteDay({reviewed,current,backup,commit,payload}){
+    if(!sameDayRevision(reviewed,current)||payload.dateKey!==current.dateKey)
+      throw Object.assign(new Error('確認後にGitHubの当日データが変わりました。Pullして再確認してください。'),{code:'TASKLINER_SAVE_CONFLICT'});
+    // Never bypass the canonical repository's SHA guard or force the branch.
+    await backup();
+    return commit({...payload,expectedHead:current.headSHA,
+      expectedSHAs:Object.fromEntries(['json','markdown','log'].map(name=>[name,current.files[name].sha])),changedLog:true});
+  }
+  return{createBackup,latest,targetKey,sameDayRevision,replaceRemoteDay};
 });
 

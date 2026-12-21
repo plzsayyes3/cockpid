@@ -64,3 +64,39 @@ test('conflict choice opens after explicit Pull and force Pull does not write to
   assert.ok(source.indexOf('recovery.createBackup(storage,{...recoverySource(date),markdown:before') < source.indexOf('suppressDirty=true;try{app.importDailyDocument(documentValue,log)'));
   assert.match(source,/if\(discardLocal\)\{drafts\(\).clear\(date\);clearManualSyncHold\(date\)\}/);
 });
+
+const {sameDayRevision,replaceRemoteDay}=require('./recovery.js');
+function bundle(headSHA='head',logSHA='log'){
+  return {dateKey:base.date,headSHA,files:Object.fromEntries(['json','markdown','log'].map(name=>[name,{path:name,sha:name==='log'?logSHA:name,text:name}]))};
+}
+test('force Sync allows unrelated HEAD changes but requires every reviewed file SHA',()=>{
+  assert.equal(sameDayRevision(bundle(),bundle('new-head')),true);
+  assert.equal(sameDayRevision(bundle(),bundle('new-head','new-log')),false);
+  assert.equal(sameDayRevision(bundle(),{...bundle(),dateKey:'2026-11-16'}),false);
+});
+test('force Sync backs up first and writes only the selected day with all three SHA guards',async()=>{
+  const operations=[],payload={dateKey:base.date,document:'local-json',markdown:'local-md',log:'local-log'};
+  const result=await replaceRemoteDay({reviewed:bundle(),current:bundle('latest'),payload,
+    backup:()=>operations.push('backup'),
+    commit:day=>{operations.push('commit');assert.deepEqual(day,{...payload,expectedHead:'latest',expectedSHAs:{json:'json',markdown:'markdown',log:'log'},changedLog:true});return 'saved'}});
+  assert.equal(result,'saved');assert.deepEqual(operations,['backup','commit']);
+});
+test('force Sync refuses a newly changed remote log before backup or commit',async()=>{
+  await assert.rejects(replaceRemoteDay({reviewed:bundle(),current:bundle('latest','new-log'),payload:{dateKey:base.date},backup:()=>assert.fail('backup'),commit:()=>assert.fail('commit')}),{code:'TASKLINER_SAVE_CONFLICT'});
+});
+test('force Sync never writes remotely if backup storage fails',async()=>{
+  await assert.rejects(replaceRemoteDay({reviewed:bundle(),current:bundle(),payload:{dateKey:base.date},backup:()=>{throw Error('quota exceeded')},commit:()=>assert.fail('commit')}),/quota exceeded/);
+});
+test('force Sync propagates a commit race failure without reporting success',async()=>{
+  let backedUp=false;
+  await assert.rejects(replaceRemoteDay({reviewed:bundle(),current:bundle(),payload:{dateKey:base.date},backup:()=>{backedUp=true},commit:()=>{throw Object.assign(Error('race'),{code:'TASKLINER_SAVE_CONFLICT'})}}),{code:'TASKLINER_SAVE_CONFLICT'});
+  assert.equal(backedUp,true);
+});
+test('the local conflict choice launches force Sync rather than the merge or hold action',()=>{
+  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'controller.mjs'),'utf8');
+  assert.match(source,/端末版を残す（強制Sync）/);
+  assert.match(source,/tlChooseJSON'\)\.onclick=perform\(async\(\)=>\{[^\n]*await forceLocalDraftAgainstLatest\(\)/);
+  assert.match(source,/if\(!window.confirm\([^\n]*上書きしますか/);
+  assert.match(source,/await recovery.replaceRemoteDay/);
+  assert.match(source,/tlForceSave'\)\.onclick=perform\(async\(\)=>\{\s*if\(window.confirm[^\n]*await saveLocalDraftAgainstLatest/);
+});

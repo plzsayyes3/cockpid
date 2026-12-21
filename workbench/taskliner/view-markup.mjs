@@ -40,7 +40,7 @@ export default `
 <section id="tlReconcile" class="tl-reconcile" hidden aria-labelledby="tlReconcileTitle">
   <h2 id="tlReconcileTitle">同期内容の確認</h2><p id="tlReconcileReason"></p>
   <div class="tl-reconcile-preview"><article><h3 id="tlReconcileLeftTitle">Markdown</h3><pre id="tlReconcileLeft"></pre></article><article><h3 id="tlReconcileRightTitle">JSON</h3><pre id="tlReconcileRight"></pre></article></div>
-  <div class="tl-reconcile-actions"><button id="tlChooseJSON" type="button">JSONからMarkdownを作り直す</button><button id="tlChooseMarkdown" type="button">MarkdownをJSONへ取り込む</button><button id="tlChooseReload" type="button">GitHub版を残す（強制Pull）</button><button id="tlChooseKeep" type="button">下書きを保持</button></div>
+  <div class="tl-reconcile-actions"><button id="tlChooseJSON" type="button">JSONからMarkdownを作り直す</button><button id="tlChooseMarkdown" type="button">MarkdownをJSONへ取り込む</button><button id="tlChooseReload" type="button">GitHub版を残す（強制Pull）</button><button id="tlChooseKeep" type="button">保留（上書きしない）</button></div>
 </section>
 <div class="tl-scroll"><div id="tlAppContent"></div></div>
 <button id="tlStatusBar" class="tl-status-bar" type="button" hidden aria-label="同期状態の詳細"><span id="tlSaveState" role="status" aria-live="polite"></span><span id="tlStatus"></span></button>
