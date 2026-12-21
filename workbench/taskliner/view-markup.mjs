@@ -6,6 +6,7 @@ export default `
   <button id="tlMenuToggle" type="button" aria-expanded="false" aria-controls="tlMenu" aria-label="タスクライナー設定">☰</button>
 </div>
 <section id="tlMenu" class="tl-menu" hidden>
+  <label>TaskLinerデータ<select id="tlDataMode"><option value="v1">V1（Markdown）</option><option value="v2">V2（JSON）</option></select></label>
   <div id="tlTaskOperations"></div>
   <label>表示順<select id="tlOrder"><option value="custom">任意順</option><option value="markdown">Markdown順</option><option value="execution">実行ログ順</option></select></label>
   <div class="tl-menu-actions"><button id="tlMoveUp" type="button">選択タスク ↑</button><button id="tlMoveDown" type="button">選択タスク ↓</button><button id="tlCompact" type="button" aria-pressed="false">1行表示</button><button id="tlForceSave" type="button" hidden>下書きを照合</button></div>

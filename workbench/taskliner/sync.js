@@ -1,7 +1,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.TaskLinerSync=api;})(globalThis,function(){
   'use strict';
   const CONFIG='taskliner_github_sync_config_v1',TOKEN='taskliner_github_sync_token_v1',DIRTY='taskliner_github_dirty_dates_v1',SHA='taskliner_github_known_sha_v1',DAY_SETTINGS='taskliner_operational_day_settings_cache_v1';
-  function createSync({storage,fetch,onState=()=>{}}){
+  function createSync({storage,fetch,onState=()=>{},createV2Repository}){
     const json=(key,fallback)=>{try{return JSON.parse(storage.getItem(key)||'null')||fallback}catch{return fallback}};
     const dirty=new Set(json(DIRTY,[])),known=json(SHA,{}),versions=new Map(),listeners=new Set();let queue=Promise.resolve();
     function config(){const c=json(CONFIG,{});return{...c,repo:c.repo||'plzsayyes3/mynotebook',branch:!c.branch||c.branch==='task-data'?'main':c.branch,folder:c.folder??'09_taskchute',token:storage.getItem(TOKEN)||''}}
@@ -33,7 +33,8 @@
       emit(date,'error',error);
       return Promise.reject(error);
     }
-    return{config,setConfig,markDirty,markClean,isDirty,pull,acceptPull,save,readText,cachedOperationalDaySettings,readOperationalDaySettings,writeOperationalDaySettings,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
+    function v2Repository(fetchImpl=fetch){if(typeof createV2Repository!=='function')throw new Error('TaskLiner v2 repository is unavailable');const c=config();return createV2Repository({fetch:fetchImpl,token:c.token,repo:c.repo,branch:c.branch})}
+    return{config,setConfig,markDirty,markClean,isDirty,pull,acceptPull,save,readText,cachedOperationalDaySettings,readOperationalDaySettings,writeOperationalDaySettings,v2Repository,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
   }
   return{createSync};
 });

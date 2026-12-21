@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 2,
+  "operationalDate": "2026-12-17",
+  "events": [
+    {
+      "eventID": "4807baa6-2ea2-4f95-b642-fd2aa00e59ed",
+      "operationID": "16ce4ad4-da14-4c17-91dc-4eb990de8af1",
+      "assignmentStatus": "confirmed",
+      "taskID": "63da67af-7920-430d-94ed-405822a30731",
+      "executionID": "f86d6752-8ac6-4c3e-9f1d-3f5878de393d",
+      "kind": "started",
+      "occurredAt": "2026-12-17T21:55:00+09:00",
+      "taskTitleSnapshot": "作業を続ける",
+      "sectionIDSnapshot": "cc60b332-6f32-4562-8681-402a7d3b7af6"
+    },
+    {
+      "eventID": "c0880805-4b5a-4211-9324-44c87a2a2c88",
+      "operationID": "80a39dd0-e47f-42ed-9987-8622b2064114",
+      "assignmentStatus": "confirmed",
+      "taskID": "63da67af-7920-430d-94ed-405822a30731",
+      "executionID": "f86d6752-8ac6-4c3e-9f1d-3f5878de393d",
+      "kind": "cancelled",
+      "occurredAt": "2026-12-18T02:00:00+09:00",
+      "taskTitleSnapshot": "作業を続ける",
+      "sectionIDSnapshot": "cc60b332-6f32-4562-8681-402a7d3b7af6"
+    },
+    {
+      "eventID": "d414ac33-10b2-41d5-873f-880950bfa50a",
+      "operationID": "cdb1c501-6b35-41ab-a6fe-f8c4855dc470",
+      "assignmentStatus": "unassigned",
+      "legacyTaskKey": "legacy-key-opaque",
+      "legacyPayload": { "source": "execution-log-v1", "index": 12, "opaqueValue": "preserve-verbatim" },
+      "kind": "completed",
+      "occurredAt": "2026-12-18T03:10:00+09:00",
+      "taskTitleSnapshot": "未確認の旧ログ",
+      "extensions": { "retainedUnknownEventMetadata": true }
+    }
+  ]
+}
