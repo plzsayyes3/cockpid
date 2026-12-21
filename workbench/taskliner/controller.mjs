@@ -167,7 +167,7 @@ function createInstance(ownerDocument){
   });}
   function reorderV2(tasks,from,to,dateKey){if(to<0||to>=tasks.length)return;const order=tasks.map(task=>task.taskID),[moved]=order.splice(from,1);order.splice(to,0,moved);v2Action(async()=>{await v2Session.reorder(dateKey,order);await refreshV2()})}
   async function refreshV2(){
-    if(v2Loading)return;v2Loading=true;v2Error=null;v2Message('JSON V2を読み込んでいます…');refreshStatus();
+    if(v2Loading)return;v2Loading=true;v2Error=null;v2Message('');refreshStatus();
     try{const date=v2Date();v2Session=createDailySessionV2({repository:v2Repository(),storage,now:()=>new Date()});const result=await v2Session.load(date);if(date!==v2Date())throw new Error('日付が変わったため表示を更新しませんでした。');v2VerifiedDate=date;v2VerifiedAt=new Date();
       const settingsFile=await v2Repository().readSettings();v2Settings=settingsFile.text?decodeSettingsV2(settingsFile.text):null;
       const sections=(v2Settings?.sections||[]).filter(section=>section.enabled).sort((a,b)=>a.displayOrder-b.displayOrder),select=v2Panel.querySelector('select[name="section"]');select.replaceChildren();for(const section of sections){const option=ownerDocument.createElement('option');option.value=section.sectionID;option.textContent=section.name;select.append(option)}
