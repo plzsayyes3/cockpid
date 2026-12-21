@@ -227,7 +227,7 @@
   async function renderTaskliner(version) {
     appContent.textContent = 'TaskLinerを読み込んでいます…';
     try {
-      if (!tasklinerModule) tasklinerModule = import('./taskliner/controller.mjs?v=20261221-local-first1');
+      if (!tasklinerModule) tasklinerModule = import('./taskliner/controller.mjs?v=20261221-log-start1');
       const module = await tasklinerModule;
       if (version !== routeVersion || !appWindow.classList.contains('open')) return;
       tasklinerInstance = module.mount(appContent);
