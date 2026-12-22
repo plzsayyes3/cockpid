@@ -25,7 +25,7 @@ import {createTemplateStoreV2} from './template-store-v2.js';
 import {generateDueRepeatsV2} from './repeat-v2.js';
 import {tokyoMorningDate,morningPreparedV2,prepareMorningV2} from './morning-preparation-v2.js?v=20261221-morning1';
 import {decodeSettingsV2} from './settings-v2.js';
-import {estimatedCompletionAtV2,nextTaskAfterV2,formatTokyoDateTimeLocalV2,validateSpecifiedEndTimeV2} from './v2-ui-logic.js?v=20261221-log-start1';
+import {executionStartAtV2,estimatedCompletionAtV2,nextTaskAfterV2,formatTokyoDateTimeLocalV2,validateSpecifiedEndTimeV2} from './v2-ui-logic.js?v=20261221-log-start1';
 
 let instance;
 export function mount(container,{mode='normal'}={}){
@@ -46,7 +46,7 @@ function createInstance(ownerDocument){
   const body=root.querySelector('.tl-body'),$=id=>root.getElementById(id);
   const v2Panel=ownerDocument.createElement('section');v2Panel.hidden=true;v2Panel.style.cssText='height:100%;min-height:0;overflow:auto;padding:16px;box-sizing:border-box;background:var(--panel);color:var(--text)';
   v2Panel.className='tl-v2-panel';
-  v2Panel.innerHTML='<div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><button id="tlV2Undo" type="button" disabled>↶ 元に戻す</button><button id="tlV2AddToggle" type="button" aria-expanded="false">＋ 追加</button></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><p id="tlV2Message" role="status" aria-live="polite" hidden></p><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了時刻を指定</h3><label>終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit" value="end-only">指定時刻で終了</button><button type="submit" value="next">指定時刻で終了して次へ</button></div></form></dialog>';
+  v2Panel.innerHTML='<header class="tl-v2-heading"><div id="tlV2Date" class="tl-v2-date"></div><div id="tlV2Summary" class="tl-v2-summary"></div></header><div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><button id="tlV2Undo" type="button" disabled>↶ 元に戻す</button><button id="tlV2AddToggle" type="button" aria-expanded="false">＋ 追加</button></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><p id="tlV2Message" role="status" aria-live="polite" hidden></p><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了時刻を指定</h3><label>終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit" value="end-only">指定時刻で終了</button><button type="submit" value="next">指定時刻で終了して次へ</button></div></form></dialog>';
   body.insertBefore(v2Panel,root.querySelector('.tl-scroll'));
   $('tlAppContent').innerHTML=appMarkup;
   // Running controls stay immediately above the list, not in a bottom overlay.
@@ -172,8 +172,9 @@ function createInstance(ownerDocument){
     list.replaceChildren();addToggle.hidden=result.status!=='ready';form.hidden=result.status!=='ready'||!v2AddOpen;
     if(result.status==='missing'){current.hidden=true;v2Message('この日のJSON V2データはありません。V1の元データと照合してから移行します。既存データは変更していません。');return}
     const tasks=[...result.daily.tasks].sort((a,b)=>a.orderKey.localeCompare(b.orderKey)),running=tasks.find(task=>task.status==='running');
+    const dateValue=new Date(result.dateKey+'T12:00:00+09:00');v2Panel.querySelector('#tlV2Date').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Tokyo'}).format(dateValue);const completedCount=tasks.filter(task=>task.status==='completed').length;v2Panel.querySelector('#tlV2Summary').textContent=completedCount+'/'+tasks.length+' 完了';
     current.hidden=!running;
-    if(running){current.replaceChildren();const title=ownerDocument.createElement('strong');title.textContent=running.title;const estimatedEnd=estimatedCompletionAtV2(running,result.executionLog);const details=ownerDocument.createElement('span');details.textContent=`見積もり ${running.estimateMinutes}分${estimatedEnd?` · 終了予定 ${estimatedEnd.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'})}`:''}`;const finishNow=ownerDocument.createElement('button');finishNow.type='button';finishNow.textContent='今終了して次へ';finishNow.onclick=()=>finishAndStartNextV2(running,new Date());const finishEstimate=ownerDocument.createElement('button');finishEstimate.type='button';finishEstimate.textContent='見積もり通り終了して次へ';finishEstimate.disabled=!estimatedEnd;finishEstimate.onclick=()=>finishAndStartNextV2(running,estimatedEnd);const specifyEnd=ownerDocument.createElement('button');specifyEnd.type='button';specifyEnd.textContent='…';specifyEnd.title='終了時刻を指定';specifyEnd.setAttribute('aria-label','終了時刻を指定');specifyEnd.dataset.v2CustomTime='true';specifyEnd.onclick=()=>openV2SpecifiedEndTime(running);current.append(title,details,finishNow,finishEstimate,specifyEnd)}
+    if(running){current.replaceChildren();const minimal=body.dataset.design==='minimal',title=ownerDocument.createElement('strong');title.className='tl-v2-current-title';title.textContent=running.title;const startAt=executionStartAtV2(running,result.executionLog),estimatedEnd=estimatedCompletionAtV2(running,result.executionLog),details=ownerDocument.createElement('span');details.className='tl-v2-current-details';const startedLabel=startAt===null?'':'開始 '+new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}).format(new Date(startAt));details.textContent=minimal?[startedLabel,'見積もり '+running.estimateMinutes+'分',estimatedEnd?'終了予定 '+estimatedEnd.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}):''].filter(Boolean).join(' · '):'見積もり '+running.estimateMinutes+'分'+(estimatedEnd?' · 終了予定 '+estimatedEnd.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}):'');const finishNow=ownerDocument.createElement('button');finishNow.type='button';finishNow.textContent=minimal?'終了して次へ':'今終了して次へ';finishNow.onclick=()=>finishAndStartNextV2(running,new Date());const finishEstimate=ownerDocument.createElement('button');finishEstimate.type='button';finishEstimate.textContent='見積もり通り終了して次へ';finishEstimate.disabled=!estimatedEnd;finishEstimate.onclick=()=>finishAndStartNextV2(running,estimatedEnd);const specifyEnd=ownerDocument.createElement('button');specifyEnd.type='button';specifyEnd.textContent='…';specifyEnd.title='終了時刻を指定';specifyEnd.setAttribute('aria-label','終了時刻を指定');specifyEnd.dataset.v2CustomTime='true';specifyEnd.onclick=()=>openV2SpecifiedEndTime(running);if(minimal){const elapsed=ownerDocument.createElement('strong');elapsed.className='tl-v2-elapsed';elapsed.dataset.startAt=startAt===null?'':String(startAt);current.append(title,elapsed,details,finishNow,finishEstimate,specifyEnd);updateV2Elapsed()}else current.append(title,details,finishNow,finishEstimate,specifyEnd)}
     v2Message(`${result.dateKey} · JSON V2`);
     const hideCompleted=v2Panel.querySelector('#tlV2HideCompleted').checked;
     tasks.forEach((task,index)=>{
@@ -184,6 +185,7 @@ function createInstance(ownerDocument){
       const name=ownerDocument.createElement('div');name.className='tl-v2-name';
       const title=ownerDocument.createElement('span');title.className='tl-v2-title';title.textContent=task.title;title.title=task.title;
       name.append(title);
+      if(body.dataset.design==='minimal'&&task.plannedTime){const planned=ownerDocument.createElement('span');planned.className='tl-v2-planned-time';planned.textContent=task.plannedTime;name.append(planned)}
       if(task.link?.url){const inlineLink=ownerDocument.createElement('a');inlineLink.className='tl-v2-inline-link';inlineLink.href=task.link.url;inlineLink.textContent='↗';inlineLink.target='_blank';inlineLink.rel='noopener noreferrer';inlineLink.setAttribute('aria-label',task.link.label||'タスクのリンクを開く');name.append(inlineLink)}
       const estimateLabel=ownerDocument.createElement('span');estimateLabel.className='tl-v2-estimate';estimateLabel.textContent=`${task.estimateMinutes}分`;
       const statusMark=ownerDocument.createElement('span');statusMark.className='tl-v2-status-mark';statusMark.textContent='✓';statusMark.setAttribute('aria-label','完了済み');
@@ -204,12 +206,14 @@ function createInstance(ownerDocument){
       const orderControls=ownerDocument.createElement('div');orderControls.className='tl-v2-order-actions';orderControls.append(up,down);
       const editFields=ownerDocument.createElement('div');editFields.className='tl-v2-edit-fields';editFields.append(editor,estimate,plannedTime,linkInput,save);
       const taskActions=ownerDocument.createElement('div');taskActions.className='tl-v2-more-actions';
-      const previousEnd=(result.executionLog?.events||[]).filter(event=>['ended','interrupted'].includes(event.kind)&&Number.isFinite(Date.parse(event.occurredAt))).sort((left,right)=>Date.parse(left.occurredAt)-Date.parse(right.occurredAt)).at(-1)?.occurredAt||'';
-      const previousStart=ownerDocument.createElement('button');previousStart.type='button';previousStart.textContent='前回から開始';previousStart.title=previousEnd?'直近の終了時刻から開始':'直近の終了時刻がありません';previousStart.disabled=!previousEnd||Boolean(running);previousStart.onclick=()=>performV2(task,task.status==='deferred'&&task.activeExecutionID?'resumed':'started',previousEnd);
+      const previousEnd=(result.executionLog?.events||[]).filter(event=>['ended','interrupted'].includes(event.kind)&&Number.isFinite(Date.parse(event.occurredAt))).sort((left,right)=>Date.parse(left.occurredAt)-Date.parse(right.occurredAt)).at(-1)?.occurredAt||'',previousEndMs=Date.parse(previousEnd),runningStart=running?executionStartAtV2(running,result.executionLog):null,previousWouldPrecedeRunning=Boolean(running)&&(runningStart===null||!Number.isFinite(previousEndMs)||previousEndMs<=runningStart);
+      const previousStart=ownerDocument.createElement('button');previousStart.type='button';previousStart.textContent='前回から開始';previousStart.title=!previousEnd?'直近の終了時刻がありません':previousWouldPrecedeRunning?'前回時刻が実行中タスクの開始時刻より前です':running?'実行中タスクを前回時刻に終了して開始':'直近の終了時刻から開始';previousStart.disabled=!previousEnd||previousWouldPrecedeRunning;previousStart.onclick=()=>startFromPreviousV2(task,previousEnd,running);
       taskActions.append(orderControls,previousStart,remove,repeat);
       actions.append(editFields,taskActions);main.append(name,estimateLabel);main.append(task.status==='completed'?statusMark:start,handle);row.append(main,actions);list.append(row);
     });
   }
+  function updateV2Elapsed(){const timer=v2Panel.querySelector('.tl-v2-elapsed');if(!timer)return;const start=Number(timer.dataset.startAt);if(!Number.isFinite(start)||start<=0){timer.textContent='--:--:--';return}const seconds=Math.max(0,Math.floor((Date.now()-start)/1000)),hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),remainder=seconds%60;timer.textContent=[hours,minutes,remainder].map(value=>String(value).padStart(2,'0')).join(':')}
+  async function startFromPreviousV2(task,at,running){const kind=task.status==='deferred'&&task.activeExecutionID?'resumed':'started';if(!running)return performV2(task,kind,at);const atLabel=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}).format(new Date(at));if(!window.confirm(`「${running.title}」を${atLabel}に終了し、「${task.title}」を同時刻から開始します。`))return;await v2Action(async()=>{const date=v2Date(),ended=await v2Session.perform(date,running.taskID,'completed',at);if(ended.status!=='saved')throw new Error('実行中タスクの終了を保存できませんでした。次の開始は行っていません。');await refreshV2();const started=await v2Session.perform(date,task.taskID,kind,at);await refreshV2();v2Message(started.status==='saved'?`「${running.title}」を${atLabel}に終了し、「${task.title}」を同時刻から開始しました。`:`「${running.title}」は終了しましたが、「${task.title}」の開始は端末に保留されています。Syncで再送できます。`)})}
   async function performV2(task,kind,occurredAt){await v2Action(async()=>{const result=await v2Session.perform(v2Date(),task.taskID,kind,occurredAt);await refreshV2();if(result.status==='queued')v2Message(`通信できないため操作を端末に保持しています。未送信 ${v2Session.pending(v2Date()).length}件。Syncで再送できます。`)})}
   function openV2SpecifiedEndTime(running){const dialog=v2Panel.querySelector('#tlV2EndDialog'),input=v2Panel.querySelector('#tlV2EndAt');v2Panel.querySelector('#tlV2EndError').textContent='';input.value=formatTokyoDateTimeLocalV2(new Date());dialog.showModal();}
   async function finishAndStartNextV2(running,at,startNext=true){await v2Action(async()=>{const date=v2Date(),tasks=[...(v2Session.current()?.daily.tasks||[])].sort((a,b)=>a.orderKey.localeCompare(b.orderKey)),next=startNext?nextTaskAfterV2(tasks,running.taskID):null;if(!(at instanceof Date)||!Number.isFinite(at.valueOf()))throw new Error('終了時刻を確認してください。');const ended=await v2Session.perform(date,running.taskID,'completed',at.toISOString());if(ended.status!=='saved')throw new Error('終了記録を保存できません。次のタスクは開始していません。');await refreshV2();if(!next){v2Message(startNext?'終了を保存しました。後ろに未完了タスクはありません。':'指定時刻で終了しました。');return}const started=await v2Session.perform(date,next.taskID,'started',at.toISOString());await refreshV2();v2Message(started.status==='saved'?`「${running.title}」を終了し、「${next.title}」を開始しました。`:`「${running.title}」は終了しましたが、次の開始は保留中です。Syncで再送してください。`)})}
@@ -536,9 +540,10 @@ function createInstance(ownerDocument){
   const designKey='taskliner_design_v1';
   try{designSelect.value=storage.getItem(designKey)==='minimal'?'minimal':'classic'}catch{designSelect.value='classic'}
   const applyDesign=()=>{body.dataset.design=designSelect.value;try{storage.setItem(designKey,designSelect.value)}catch{}};
-  designSelect.addEventListener('change',applyDesign);
+  designSelect.addEventListener('change',()=>{applyDesign();if(v2Session?.current())renderV2(v2Session.current());else app?.refresh()});
   const designStyle=ownerDocument.createElement('style');
   designStyle.textContent=`
+    .tl-v2-heading{display:none}
     .tl-body[data-design="minimal"]{--bg:#fafaf9!important;--panel:#fff!important;--text:#202522!important;--muted:#68716c!important;--line:#e5e8e5!important;--accent:#386b59!important;--shadow:none!important}
     [data-design="minimal"] .tl-tools{background:var(--bg);padding-block:10px}
     [data-design="minimal"] .tl-label{font-weight:700;letter-spacing:.16em}
@@ -556,6 +561,33 @@ function createInstance(ownerDocument){
     [data-design="minimal"] .tl-menu{border-radius:14px;box-shadow:0 8px 28px #0001}
     [data-design="minimal"] .tl-status-bar{background:var(--bg)}
     [data-design="minimal"] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    [data-design="minimal"] .tl-v2-heading{display:flex}[data-design="minimal"] .tl-v2-current-details{grid-area:meta!important}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
+    [data-design="minimal"] .tl-v2-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 18px}
+    [data-design="minimal"] .tl-v2-date{font-size:18px;font-weight:650;letter-spacing:-.02em;color:#202522}
+    [data-design="minimal"] .tl-v2-summary{font-size:12px;color:#68716c;font-variant-numeric:tabular-nums}
+    [data-design="minimal"] .tl-v2-current{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title timer" "meta meta" "primary primary" "estimate more";align-items:center;gap:10px 14px;margin:0 0 20px;padding:18px 20px!important;border:0!important;border-radius:14px!important;background:#f4f5f3!important;color:#202522}
+    [data-design="minimal"] .tl-v2-current-title{grid-area:title!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:20px!important;font-weight:650!important}
+    [data-design="minimal"] .tl-v2-elapsed{grid-area:timer!important;font-size:34px!important;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#202522}
+    [data-design="minimal"] .tl-v2-current-details{grid-area:meta!important;font-size:12px;color:#68716c}
+    [data-design="minimal"] .tl-v2-current button{min-height:42px!important;max-width:none!important;border-radius:8px!important}
+    [data-design="minimal"] .tl-v2-current button:nth-of-type(1){grid-area:primary!important;border:0!important;background:#242424!important;color:white!important;font-size:14px!important;font-weight:650!important}
+    [data-design="minimal"] .tl-v2-current button:nth-of-type(2){grid-area:estimate!important;justify-self:start;border:1px solid #deded9!important;background:transparent!important;color:#343734!important;font-size:12px!important}
+    [data-design="minimal"] .tl-v2-current button:nth-of-type(3){grid-area:more!important;justify-self:end;width:42px;min-width:42px;padding:0!important;border:1px solid #deded9!important;background:white!important;color:#343734!important;font-size:18px!important}
+    [data-design="minimal"] .tl-v2-list-tools{min-height:44px;margin-bottom:5px;justify-content:flex-end}
+    [data-design="minimal"] .tl-v2-list-tools:before{content:"これから";margin-right:auto;color:#252825;font-size:14px;font-weight:650}
+    [data-design="minimal"] .tl-v2-completed{font-size:11px;color:#737873}
+    [data-design="minimal"] .tl-v2-list-tools #tlV2Undo{min-height:34px;border:0;border-radius:7px;background:transparent;color:#68716c;font-size:12px}
+    [data-design="minimal"] .tl-v2-list-tools #tlV2AddToggle{width:36px;height:36px;padding:0;font-size:0}
+    [data-design="minimal"] .tl-v2-list-tools #tlV2AddToggle:after{content:"+";font-size:23px;font-weight:400}
+    [data-design="minimal"] #tlV2GenerateRepeats{margin:0 0 12px;padding:6px 0;border:0;background:transparent;color:#68716c;font-size:12px}
+    [data-design="minimal"] .tl-v2-tasks{border-top:1px solid #ededeb}
+    [data-design="minimal"] .tl-v2-row-main{min-height:58px;padding:0 2px;grid-template-columns:minmax(0,1fr) auto 34px 30px;gap:10px}
+    [data-design="minimal"] .tl-v2-name{min-width:0;gap:10px}
+    [data-design="minimal"] .tl-v2-title{font-size:14px;font-weight:500}
+    [data-design="minimal"] .tl-v2-planned-time{order:-1;flex:none;color:#858b86;font-size:12px;font-variant-numeric:tabular-nums}
+    [data-design="minimal"] .tl-v2-estimate{font-size:12px;color:#858b86}
+    [data-design="minimal"] .tl-v2-start{color:#68716c!important}
+    [data-design="minimal"] .tl-v2-handle{color:#68716c!important}
   `;
   root.append(designStyle);
   applyDesign();
@@ -595,6 +627,7 @@ function createInstance(ownerDocument){
   new ResizeObserver(()=>{if(visible)app.refresh()}).observe(element);
   scroll.addEventListener('scroll',()=>{if(visible)rememberedScrollTop=scroll.scrollTop},{passive:true});
   globalThis.setInterval(()=>{if(visible&&ownerDocument.visibilityState==='visible')checkV2MorningOnOpen()},60000);
+  globalThis.setInterval(()=>{if(visible&&ownerDocument.visibilityState==='visible')updateV2Elapsed()},1000);
   void applyDataMode(selectedDataMode,{persist:false});
   const api={element,root,setLayoutMode(mode){body.dataset.layout=mode;},getDate:app.getDate,navigate:app.navigate,exportMarkdown:app.exportMarkdown,createV2Repository(){return sync.v2Repository(request)},setVisible(value){if(!value&&visible&&element.isConnected)rememberedScrollTop=scroll.scrollTop;visible=value;if(value){scroll.scrollTop=rememberedScrollTop;requestAnimationFrame(()=>{if(visible){scroll.scrollTop=rememberedScrollTop;app.refresh();v2MorningRetryAt=0;checkV2MorningOnOpen()}});scheduleSave()}},save,pull};
   if(sync.isDirty(app.getDate())){restoreDraft(app.getDate());$('tlSaveState').dataset.state='dirty';refreshStatus();scheduleSave()}
