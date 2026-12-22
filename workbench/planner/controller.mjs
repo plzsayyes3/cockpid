@@ -1,4 +1,4 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261222-minimal-v2';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261222-minimal-v3';
 import {createNotebook} from './notebook.mjs?v=20261221-book-index2';
 import './layout.js?v=20261221-book-index2';
 

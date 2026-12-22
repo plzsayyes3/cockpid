@@ -46,9 +46,10 @@ function createInstance(ownerDocument){
   const body=root.querySelector('.tl-body'),$=id=>root.getElementById(id);
   const v2Panel=ownerDocument.createElement('section');v2Panel.hidden=true;v2Panel.style.cssText='height:100%;min-height:0;overflow:auto;padding:16px;box-sizing:border-box;background:var(--panel);color:var(--text)';
   v2Panel.className='tl-v2-panel';
-  v2Panel.innerHTML='<header class="tl-v2-heading"><div id="tlV2Date" class="tl-v2-date"></div><div id="tlV2Summary" class="tl-v2-summary"></div></header><div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><button id="tlV2Undo" type="button" disabled>↶ 元に戻す</button><button id="tlV2AddToggle" type="button" aria-expanded="false">＋ 追加</button></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><p id="tlV2Message" role="status" aria-live="polite" hidden></p><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了時刻を指定</h3><label>終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit" value="end-only">指定時刻で終了</button><button type="submit" value="next">指定時刻で終了して次へ</button></div></form></dialog>';
+  v2Panel.innerHTML='<header class="tl-v2-heading"><div id="tlV2Date" class="tl-v2-date"></div><div class="tl-v2-header-actions"><button id="tlV2PullIcon" type="button" aria-label="GitHub最新版を読み込む" title="GitHub最新版を読み込む"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg></button><button id="tlV2SyncIcon" type="button" aria-label="変更を同期" title="変更を同期"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg></button></div><div id="tlV2Summary" class="tl-v2-summary"></div></header><div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" checked> 完了を隠す</label><button id="tlV2Undo" type="button" disabled>↶ 元に戻す</button><button id="tlV2AddToggle" type="button" aria-expanded="false">＋ 追加</button></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><input name="link" type="url" placeholder="リンク（任意）"><select name="section" aria-label="時間帯"></select><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><p id="tlV2Message" role="status" aria-live="polite" hidden></p><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了時刻を指定</h3><label>終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit" value="end-only">指定時刻で終了</button><button type="submit" value="next">指定時刻で終了して次へ</button></div></form></dialog>';
   body.insertBefore(v2Panel,root.querySelector('.tl-scroll'));
   $('tlAppContent').innerHTML=appMarkup;
+  $('tlV2PullIcon').onclick=()=>$('tlPull').click();$('tlV2SyncIcon').onclick=()=>$('tlSave').click();
   // Running controls stay immediately above the list, not in a bottom overlay.
   const pinned=ownerDocument.createElement('div');pinned.className='tl-pinned';
   root.querySelector('.app').prepend(pinned);pinned.append(root.querySelector('.top'),$('mobileRunningDock'));
@@ -303,7 +304,7 @@ function createInstance(ownerDocument){
   async function applyDataMode(mode,{persist=true}={}){
     selectedDataMode=mode==='v2'?'v2':'v1';$('tlDataMode').value=selectedDataMode;
     if(persist)storage.setItem('taskliner_data_mode_v1',selectedDataMode);
-    const isV2=selectedDataMode==='v2';root.querySelector('.tl-scroll').hidden=isV2;v2Panel.hidden=!isV2;
+    const isV2=selectedDataMode==='v2';body.dataset.dataMode=selectedDataMode;root.querySelector('.tl-scroll').hidden=isV2;v2Panel.hidden=!isV2;
     if(isV2){await refreshV2();if(!v2InitialPull){v2InitialPull=true;const needsMorning=v2Date()===tokyoMorningDate()&&!morningPreparedV2(v2Session?.current()?.daily,v2Date());if(needsMorning)await prepareV2Morning();else void syncV2(false).catch(()=>{})}}else{scroll.scrollTop=rememberedScrollTop;app.refresh()}
   }
   $('tlDataMode').onchange=event=>applyDataMode(event.currentTarget.value);
@@ -522,10 +523,10 @@ function createInstance(ownerDocument){
   $('tlDayBoundaryReload').onclick=perform(refreshOperationalDaySettings);$('tlDayBoundarySave').onclick=perform(saveOperationalDaySettings);
   $('tlConfigSave').onclick=()=>{sync.setConfig({repo:$('tlRepo').value.trim(),branch:$('tlBranch').value.trim()||'main',folder:$('tlFolder').value.trim(),token:$('tlToken').value.trim()});status('同期設定を保存しました。');scheduleSave();if(selectedDataMode==='v2'){v2Namespace=undefined;void applyDataMode('v2',{persist:false})}else refreshOperationalDaySettings()};
   if(selectedDataMode==='v1')refreshOperationalDaySettings();
-  for(const [name,key,css] of [['Font','taskliner_today_font_scale_v1','--tl-font'],['Button','taskliner_today_button_scale_v1','--tl-button'],['Header','taskliner_today_menu_scale_v1','--tl-header']]){
+  for(const [name,key,css] of [['Font','taskliner_today_font_scale_v1','--tl-font'],['Button','taskliner_today_button_scale_v1','--tl-button'],['Header','taskliner_today_menu_scale_v1','--tl-header'],['Line','taskliner_today_line_scale_v1','--tl-row-space']]){
     const input=$('tl'+name),output=$('tl'+name+'Value'),stored=Number(storage.getItem(key));
     input.value=stored>=Number(input.min)&&stored<=Number(input.max)?stored:100;
-    const apply=()=>{body.style.setProperty(css,Number(input.value)/100);output.textContent=input.value+'%';storage.setItem(key,input.value);app.refresh()};input.oninput=apply;apply();
+    const apply=()=>{const scale=Number(input.value)/100;body.style.setProperty(css,name==='Line'?String(10*scale)+'px':scale);output.textContent=input.value+'%';storage.setItem(key,input.value);app.refresh()};input.oninput=apply;apply();
   }
   // Appearance only: keep the mounted task app and its data session intact.
   const designLabel=ownerDocument.createElement('label');
@@ -561,7 +562,14 @@ function createInstance(ownerDocument){
     [data-design="minimal"] .tl-menu{border-radius:14px;box-shadow:0 8px 28px #0001}
     [data-design="minimal"] .tl-status-bar{background:var(--bg)}
     [data-design="minimal"] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-    [data-design="minimal"] .tl-v2-heading{display:flex}[data-design="minimal"] .tl-v2-current-details{grid-area:meta!important}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
+    [data-design="minimal"] .tl-v2-heading{display:flex}[data-design="minimal"] .tl-v2-current-details{grid-area:meta!important}
+    [data-design="minimal"] .tl-v2-header-actions{display:flex;align-items:center;gap:4px}
+    [data-design="minimal"] .tl-v2-header-actions button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:#68716c;cursor:pointer}
+    [data-design="minimal"] .tl-v2-header-actions button:hover{background:#f0f2ef}
+    [data-design="minimal"] .tl-v2-header-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    [data-design="minimal"][data-data-mode="v2"] .tl-tools #tlPull,[data-design="minimal"][data-data-mode="v2"] .tl-tools #tlSave{display:none!important}
+    [data-design="minimal"] .tl-v2-row-main{min-height:calc(38px + var(--tl-row-space,10px) + var(--tl-row-space,10px))!important}
+    .tl-body .task{padding-top:var(--tl-row-space,10px)!important;padding-bottom:var(--tl-row-space,12px)!important}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
     [data-design="minimal"] .tl-v2-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 18px}
     [data-design="minimal"] .tl-v2-date{font-size:18px;font-weight:650;letter-spacing:-.02em;color:#202522}
     [data-design="minimal"] .tl-v2-summary{font-size:12px;color:#68716c;font-variant-numeric:tabular-nums}
