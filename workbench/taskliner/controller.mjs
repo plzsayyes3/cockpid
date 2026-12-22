@@ -520,6 +520,42 @@ function createInstance(ownerDocument){
     input.value=stored>=Number(input.min)&&stored<=Number(input.max)?stored:100;
     const apply=()=>{body.style.setProperty(css,Number(input.value)/100);output.textContent=input.value+'%';storage.setItem(key,input.value);app.refresh()};input.oninput=apply;apply();
   }
+  // Appearance only: keep the mounted task app and its data session intact.
+  const designLabel=ownerDocument.createElement('label');
+  designLabel.textContent='デザイン';
+  const designSelect=ownerDocument.createElement('select');
+  designSelect.id='tlDesign';
+  for(const [value,title] of [['classic','Classic'],['minimal','Minimal']]){
+    const option=ownerDocument.createElement('option');option.value=value;option.textContent=title;designSelect.append(option);
+  }
+  designLabel.append(designSelect);
+  $('tlTheme').closest('label').before(designLabel);
+  const designKey='taskliner_design_v1';
+  try{designSelect.value=storage.getItem(designKey)==='minimal'?'minimal':'classic'}catch{designSelect.value='classic'}
+  const applyDesign=()=>{body.dataset.design=designSelect.value;try{storage.setItem(designKey,designSelect.value)}catch{}};
+  designSelect.addEventListener('change',applyDesign);
+  const designStyle=ownerDocument.createElement('style');
+  designStyle.textContent=`
+    .tl-body[data-design="minimal"]{--bg:#fafaf9!important;--panel:#fff!important;--text:#202522!important;--muted:#68716c!important;--line:#e5e8e5!important;--accent:#386b59!important;--shadow:none!important}
+    [data-design="minimal"] .tl-tools{background:var(--bg);padding-block:10px}
+    [data-design="minimal"] .tl-label{font-weight:700;letter-spacing:.16em}
+    [data-design="minimal"] .task,[data-design="minimal"] .tl-v2-task{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;margin-bottom:0!important;padding-block:12px!important}
+    [data-design="minimal"] .tl-v2-tasks{gap:0}
+    [data-design="minimal"] .tl-v2-panel{background:var(--bg)!important}
+    [data-design="minimal"] .task-title,[data-design="minimal"] .task-title-rich,[data-design="minimal"] .tl-v2-title{font-weight:550}
+    [data-design="minimal"] .section-head{border:0!important;background:transparent!important;box-shadow:none!important}
+    [data-design="minimal"] .mobile-running-card,[data-design="minimal"] .tl-v2-current{background:#edf4ef!important;border:1px solid #d4e5da!important;border-radius:12px!important;box-shadow:none!important;padding:8px}
+    [data-design="minimal"] .tl-v2-current{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+    [data-design="minimal"] .tl-v2-current strong{flex:1 1 100%}
+    [data-design="minimal"] .tl-v2-current button{position:static;max-width:100%}
+    [data-design="minimal"] .tl-v2-start,[data-design="minimal"] .status-btn{border-radius:50%!important}
+    [data-design="minimal"] .tl-tools button,[data-design="minimal"] .tl-v2-handle{background:transparent;border-color:transparent}
+    [data-design="minimal"] .tl-menu{border-radius:14px;box-shadow:0 8px 28px #0001}
+    [data-design="minimal"] .tl-status-bar{background:var(--bg)}
+    [data-design="minimal"] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  `;
+  root.append(designStyle);
+  applyDesign();
   $('tlTheme').value=storage.getItem('taskliner_theme_v1')||'soft';
   const applyTheme=()=>{body.classList.toggle('terminal',$('tlTheme').value==='terminal');storage.setItem('taskliner_theme_v1',$('tlTheme').value)};applyTheme();$('tlTheme').onchange=applyTheme;
   const templates=createTemplateStore(window,storage,request);
