@@ -526,7 +526,7 @@ function createInstance(ownerDocument){
   for(const [name,key,css] of [['Font','taskliner_today_font_scale_v1','--tl-font'],['Button','taskliner_today_button_scale_v1','--tl-button'],['Header','taskliner_today_menu_scale_v1','--tl-header'],['Line','taskliner_today_line_scale_v1','--tl-row-space']]){
     const input=$('tl'+name),output=$('tl'+name+'Value'),stored=Number(storage.getItem(key));
     input.value=stored>=Number(input.min)&&stored<=Number(input.max)?stored:100;
-    const apply=()=>{const scale=Number(input.value)/100;body.style.setProperty(css,name==='Line'?String(12*scale)+'px':scale);output.textContent=input.value+'%';storage.setItem(key,input.value);app.refresh()};input.oninput=apply;apply();
+    const apply=()=>{const scale=Number(input.value)/100;body.style.setProperty(css,name==='Line'?String(10*scale)+'px':scale);output.textContent=input.value+'%';storage.setItem(key,input.value);app.refresh()};input.oninput=apply;apply();
   }
   // Appearance only: keep the mounted task app and its data session intact.
   const designLabel=ownerDocument.createElement('label');
@@ -568,8 +568,8 @@ function createInstance(ownerDocument){
     [data-design="minimal"] .tl-v2-header-actions button:hover{background:#f0f2ef}
     [data-design="minimal"] .tl-v2-header-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     [data-design="minimal"][data-data-mode="v2"] .tl-tools #tlPull,[data-design="minimal"][data-data-mode="v2"] .tl-tools #tlSave{display:none!important}
-    [data-design="minimal"] .tl-v2-row-main{min-height:calc(34px + var(--tl-row-space,12px) + var(--tl-row-space,12px))!important}
-    .tl-body .task{padding-top:var(--tl-row-space,12px)!important;padding-bottom:var(--tl-row-space,12px)!important}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
+    [data-design="minimal"] .tl-v2-row-main{min-height:calc(38px + var(--tl-row-space,10px) + var(--tl-row-space,10px))!important}
+    .tl-body .task{padding-top:var(--tl-row-space,10px)!important;padding-bottom:var(--tl-row-space,12px)!important}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
     [data-design="minimal"] .tl-v2-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 18px}
     [data-design="minimal"] .tl-v2-date{font-size:18px;font-weight:650;letter-spacing:-.02em;color:#202522}
     [data-design="minimal"] .tl-v2-summary{font-size:12px;color:#68716c;font-variant-numeric:tabular-nums}
