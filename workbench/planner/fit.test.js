@@ -76,7 +76,7 @@ test('DUO calibration assets are independently versioned through the import chai
  const repeatVersion='20261221-taskliner-v2-phase1';
  const plannerVersion='20261223-native-running-card';
  const taskController=read('../taskliner/controller.mjs');
- assert.ok(taskController.includes('view-markup.mjs?v=20261223-native-running-card'));
+ assert.ok(taskController.includes('view-markup.mjs?v=20261223-row-spacing30'));
  assert.ok(taskController.includes('daily-repository.js?v=20261221-sha-guard'));
  for (const asset of ['repeat-creator.mjs','template-store.mjs']) {
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
