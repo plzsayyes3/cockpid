@@ -17,7 +17,7 @@ import {createTaskApp} from './app.mjs?v=20261220-parity';
 import {createTemplateStore} from './template-store.mjs?v=20261221-taskliner-v2-phase1';
 import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-phase1';
 import appMarkup from './app-markup.mjs?v=20261220-parity';
-import viewMarkup from './view-markup.mjs?v=20261223-section-menu';
+import viewMarkup from './view-markup.mjs?v=20261223-settings-tabs';
 import {createDailyRepositoryV2} from './daily-repository-v2.js?v=20261223-force-pull';
 import {createDailySessionV2} from './daily-session-v2.js?v=20261223-time-sections';
 import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261223-force-pull';
@@ -549,6 +549,11 @@ function createInstance(ownerDocument){
     finally{v2Busy=false;body.inert=false;refreshStatus();scheduleV2Sync()}
   });$('tlRestoreBackup').onclick=perform(restoreRecoveryBackup);
   const menu=$('tlMenu'),toggle=$('tlMenuToggle');
+  const settingsTabs=[...menu.querySelectorAll('[data-settings-tab]')],settingsTabKey='taskliner_settings_tab_v1';
+  function selectSettingsTab(id,focus=false){if(!settingsTabs.some(tab=>tab.dataset.settingsTab===id))id='appearance';for(const tab of settingsTabs){const active=tab.dataset.settingsTab===id;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;$(tab.getAttribute('aria-controls')).hidden=!active;if(active&&focus)tab.focus()}try{storage.setItem(settingsTabKey,id)}catch{}}
+  for(const [index,tab] of settingsTabs.entries()){tab.onclick=()=>selectSettingsTab(tab.dataset.settingsTab);tab.onkeydown=event=>{const next=event.key==='ArrowRight'?(index+1)%settingsTabs.length:event.key==='ArrowLeft'?(index+settingsTabs.length-1)%settingsTabs.length:event.key==='Home'?0:event.key==='End'?settingsTabs.length-1:-1;if(next>=0){event.preventDefault();selectSettingsTab(settingsTabs[next].dataset.settingsTab,true)}}}
+  let savedSettingsTab;try{savedSettingsTab=storage.getItem(settingsTabKey)}catch{}selectSettingsTab(savedSettingsTab);
+
   toggle.onclick=()=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden))};
   root.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){menu.hidden=true;toggle.setAttribute('aria-expanded','false');$('tlNote').hidden=true}});
   root.addEventListener('click',event=>{if(!menu.hidden&&!menu.contains(event.target)&&event.target!==toggle){menu.hidden=true;toggle.setAttribute('aria-expanded','false')}});
@@ -583,6 +588,11 @@ function createInstance(ownerDocument){
   designSelect.addEventListener('change',()=>{applyDesign();if(v2Session?.current())renderV2(v2Session.current());else app?.refresh()});
   const designStyle=ownerDocument.createElement('style');
   designStyle.textContent=`
+    .tl-menu .tl-settings-tabs{position:sticky;top:-16px;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--panel);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+    .tl-menu .tl-settings-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 2px;min-width:0;white-space:nowrap}
+    .tl-menu .tl-settings-tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--accent);font-weight:700}
+    .tl-menu .tl-settings-panel[hidden]{display:none!important}
+    .tl-menu #tlV2MovePast{display:inline-block;width:auto;vertical-align:middle;margin-right:5px}
     .tl-v2-heading{display:none}
     .tl-body[data-design="minimal"]{--bg:#fafaf9!important;--panel:#fff!important;--text:#202522!important;--muted:#68716c!important;--line:#e5e8e5!important;--accent:#386b59!important;--shadow:none!important}
     [data-design="minimal"] .tl-tools{background:var(--bg);padding-block:10px}
