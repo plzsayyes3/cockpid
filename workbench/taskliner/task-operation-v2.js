@@ -1,5 +1,5 @@
 import { decodeDailyV2, encodeDailyV2 } from './daily-document-v2.js';
-import { decodeExecutionLogV2, encodeExecutionLogV2 } from './execution-log-v2.js';
+import { decodeExecutionLogV2, encodeExecutionLogV2 } from './execution-log-v2.js?v=20261223-pause-no-time-complete';
 import { commitDayBundleV2 } from './day-bundle-v2.js';
 import { dailyV2Paths } from './daily-repository-v2.js';
 
