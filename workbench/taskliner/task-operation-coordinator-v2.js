@@ -1,7 +1,7 @@
 import { executeTaskOperationV2 } from './task-operation-v2.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const KINDS = new Set(['started', 'paused', 'resumed', 'completed', 'cancelled']);
+const KINDS = new Set(['started', 'paused', 'resumed', 'completed', 'completed_without_time', 'cancelled']);
 
 /** Durable UI entry point: journal first, then attempt ordered replay through the atomic V2 repository. */
 export function createTaskOperationCoordinatorV2({ repository, journal, now = () => new Date(), createID = () => globalThis.crypto.randomUUID() } = {}) {
