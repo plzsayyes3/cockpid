@@ -31,7 +31,7 @@ function expectedStatus(kind) {
 
 /** Apply one idempotent execution action to a same-day JSON bundle and atomically commit it. */
 export async function executeTaskOperationV2({
-  repository, dateKey, taskID, kind, occurredAt, operationID, eventID, executionID,
+  repository, dateKey, taskID, kind, occurredAt, operationID, eventID, executionID, duplicateTaskID,
 }) {
   if (!repository || typeof repository.readFiles !== 'function' || typeof repository.commitV2Changes !== 'function') {
     throw new TypeError('A TaskLiner v2 repository is required');
@@ -43,6 +43,7 @@ export async function executeTaskOperationV2({
   if (!KINDS.has(kind)) throw new TypeError('Unsupported execution operation');
   if (typeof occurredAt !== 'string' || !Number.isFinite(Date.parse(occurredAt))) throw new TypeError('occurredAt must be an ISO date-time');
 
+  if (duplicateTaskID !== undefined) { requireUUID(duplicateTaskID, 'duplicateTaskID'); if (kind !== 'completed') throw new Error('Duplication requires completion'); }
   const paths = dailyV2Paths(dateKey);
   const snapshot = await repository.readFiles([paths.daily, paths.log]);
   const dailyFile = snapshot.files[paths.daily];
@@ -67,6 +68,7 @@ export async function executeTaskOperationV2({
       throw new Error('operationID is already used by a different execution event');
     }
     if (task.status !== expectedStatus(kind)) throw new Error('The committed event and task state do not match');
+    if (duplicateTaskID && !daily.tasks.some(item => item.taskID === duplicateTaskID)) throw new Error('Committed duplicate is missing');
     return { alreadyApplied: true, committed: false, commitSHA: snapshot.headSHA, daily, executionLog };
   }
 
@@ -114,6 +116,17 @@ export async function executeTaskOperationV2({
     ...(activeExecutionID ? { executionID: activeExecutionID } : {}), kind, occurredAt,
     taskTitleSnapshot: task.title, sectionIDSnapshot: task.sectionID,
   };
+  if (duplicateTaskID) {
+    if (daily.tasks.some(item => item.taskID === duplicateTaskID)) throw new Error('Duplicate task ID already exists');
+    const start = Date.parse(task.startedAt || '');
+    const end = Date.parse(occurredAt);
+    if (!Number.isFinite(start) || end < start) throw new Error('Invalid interruption time');
+    const remaining = Math.max(0, Math.round(task.estimateMinutes - (end - start) / 60000));
+    const maxOrder = daily.tasks.reduce((max, item) => item.orderKey > max ? item.orderKey : max, '');
+    daily.tasks.push({ taskID: duplicateTaskID, title: task.title, status: 'todo', sectionID: task.sectionID,
+      orderKey: maxOrder + '~' + duplicateTaskID, estimateMinutes: remaining,
+      ...(task.masterID ? { masterID: task.masterID } : {}), ...(task.link ? { link: structuredClone(task.link) } : {}) });
+  }
   executionLog.events.push(event);
   encodeDailyV2(daily);
   encodeExecutionLogV2(executionLog);
