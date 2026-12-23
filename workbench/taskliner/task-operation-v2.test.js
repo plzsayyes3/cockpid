@@ -136,3 +136,13 @@ for (const [minutes, expected] of [[12,13],[25,0],[30,0]]) {
     assert.equal((await executeTaskOperationV2(args)).alreadyApplied,true);assert.equal(repository.commits,2);
   });
 }
+
+test('interruption excludes paused time from remaining estimate', async () => {
+ const repository=memoryRepository();
+ const base={repository,dateKey:date,taskID};
+ await executeTaskOperationV2({...base,kind:'started',occurredAt:'2026-12-19T09:00:00+09:00',operationID:'16ce4ad4-da14-4c17-91dc-4eb990de8af1',eventID:'4807baa6-2ea2-4f95-b642-fd2aa00e59ed',executionID});
+ await executeTaskOperationV2({...base,kind:'paused',occurredAt:'2026-12-19T09:05:00+09:00',operationID:'b05512d0-f6da-4d50-a9be-3962e4d0b13d',eventID:'99d3134d-580d-4503-91f7-834c94ac4510'});
+ await executeTaskOperationV2({...base,kind:'resumed',occurredAt:'2026-12-19T09:15:00+09:00',operationID:'f80add0f-bce6-4929-a0f4-5366321502b4',eventID:'e31e4d92-9530-4dd1-84d3-27844a89f2d2'});
+ const result=await executeTaskOperationV2({...base,kind:'completed',occurredAt:'2026-12-19T09:20:00+09:00',operationID:'80a39dd0-e47f-42ed-9987-8622b2064114',eventID:'c0880805-4b5a-4211-9324-44c87a2a2c88',duplicateTaskID:'0bf182b8-0955-48c7-89dc-2e813c77287b'});
+ assert.equal(result.daily.tasks[1].estimateMinutes,15);
+});
