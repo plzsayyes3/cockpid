@@ -29,8 +29,8 @@ export default `
     <button id="tlRepeatSave" type="submit">Repeatを保存</button>
     <p id="tlRepeatFeedback" role="status" aria-live="polite"></p>
   </form>
-  <div class="tl-menu-actions tl-recovery-actions"><button id="tlRecover" type="button">強制Pull（GitHub版を採用）</button><button id="tlRestoreBackup" type="button">復旧前に戻す</button></div>
-  <p class="tl-recovery-help">現在の日付だけをGitHub最新版で置き換えます。復旧前の日次JSON・実行ログを端末内に保存します。GitHub Token・他の日付は削除しません。</p>
+  <div class="tl-menu-actions tl-recovery-actions"><button id="tlRecover" type="button">強制Pull（端末の当日変更を破棄）</button><button id="tlRestoreBackup" type="button">復旧前に戻す</button></div>
+  <p class="tl-recovery-help">現在の日付だけをGitHub最新版で置き換えます。端末の当日分の未同期変更と未送信操作を破棄します。他の日付は変更しません。</p>
   <label>タスクの文字サイズ <output id="tlFontValue">100%</output><input id="tlFont" type="range" min="50" max="140" step="5" value="100"></label>
   <label>操作ボタン <output id="tlButtonValue">100%</output><input id="tlButton" type="range" min="50" max="150" step="5" value="100"></label>
   <label>メニュー・ヘッダー <output id="tlHeaderValue">100%</output><input id="tlHeader" type="range" min="50" max="150" step="5" value="100"></label>
