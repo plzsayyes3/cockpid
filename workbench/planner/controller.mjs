@@ -63,7 +63,7 @@ function createPlanner(ownerDocument){
       if(!indexed){desktopMemoMode=daily.getMode();indexed=true}
       drawIndex();return;
     }
-    if(indexed){indexed=false;daily.setIndexed(false);if(daily.getMode()!==desktopMemoMode)daily.setMode(desktopMemoMode)}
+    if(indexed){indexed=false;daily.setIndexed(false);const selected=layout.page(indexTab);focus=selected.side==='tasks'?'tasks':'memo';if(selected.side==='memo')desktopMemoMode=selected.id;if(daily.getMode()!==desktopMemoMode)daily.setMode(desktopMemoMode)}
     rail.hidden=false;
     const page=layout.page(indexTab), external=page.src?extraPanels.get(page.id):null;
     const width=element.getBoundingClientRect().width;
