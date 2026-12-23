@@ -88,12 +88,13 @@ test('time section assignment is persisted once without changing execution log',
   ];
   await session.load(dateKey);
   const originalLog = files[paths.log];
-  await session.applyTimeSections(dateKey, { sections: settings, now: '09:00' });
+  await session.applyTimeSections(dateKey, { sections: settings, now: '09:00', isCurrentOperationalDay: true });
   const first = JSON.parse(files[paths.daily]);
   assert.equal(first.tasks[0].sectionID, settings[1].sectionID);
   assert.equal(first.extensions.timeSectionsAssignedV1, true);
   assert.equal(files[paths.log], originalLog);
-  await session.applyTimeSections(dateKey, { sections: settings, now: '20:00' });
+  assert.deepEqual(Object.keys(commits[0]), [paths.daily]);
+  await session.applyTimeSections(dateKey, { sections: settings, now: '20:00', isCurrentOperationalDay: true });
   assert.equal(JSON.parse(files[paths.daily]).tasks[0].sectionID, settings[1].sectionID);
   assert.equal(commits.length, 1);
 });
@@ -108,4 +109,13 @@ test('execution can start and complete with unique event identities in one event
   assert.equal(daily.tasks[0].status, 'completed');
   assert.deepEqual(log.events.map(event => event.kind), ['started', 'completed']);
   assert.equal(new Set(log.events.map(event => event.eventID)).size, 2);
+});
+
+test('historical day section assignment never writes', async () => {
+  const { session, commits, files, paths } = setup();
+  await session.load(dateKey);
+  const before = structuredClone(files);
+  await session.applyTimeSections(dateKey, { sections: [], now: '09:00', isCurrentOperationalDay: false, movePastTasks: true });
+  assert.deepEqual(files, before);
+  assert.equal(commits.length, 0);
 });
