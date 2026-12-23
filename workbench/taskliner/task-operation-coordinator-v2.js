@@ -39,5 +39,6 @@ export function createTaskOperationCoordinatorV2({ repository, journal, now = ()
     },
     replay() { return journal.replay(apply); },
     pending() { return journal.list(); },
+    discardPending(dateKey) { return journal.discard(dateKey); },
   };
 }
