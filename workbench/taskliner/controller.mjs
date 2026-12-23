@@ -87,14 +87,14 @@ function createInstance(ownerDocument){
   function refreshStatus(){
     if(selectedDataMode==='v2'){
       const date=app?.getDate(),pending=(v2Session?.pending()||[]).length+v2PendingCount,working=v2Loading?(v2LoadStage||'読込中…'):v2Busy?(v2LoadStage||'処理中…'):v2Syncing?'同期中…':'',verified=!!(date&&v2VerifiedDate===date);
-      const view=syncStatusView({state:v2Error?'error':'',dirty:pending>0,count:pending,working,verified,error:!!v2Error});
+      if(working&&!v2WorkingSince)v2WorkingSince=Date.now();if(!working)v2WorkingSince=0;const seconds=v2WorkingSince?Math.floor((Date.now()-v2WorkingSince)/1000):0;const view=syncStatusView({state:v2Error?'error':'',dirty:pending>0,count:pending,working:working?`${working} · ${seconds}秒`:working,verified,error:!!v2Error});
       const bar=$('tlStatusBar'),label=$('tlSaveState'),time=$('tlStatusTime');
       $('tlForceSave').hidden=true;
       if(label.textContent!==view.label)label.textContent=view.label;
       bar.dataset.tone=view.tone;bar.dataset.alert=String(view.tone==='alert');
       time.textContent=view.tone==='current'&&v2VerifiedAt?new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo',hourCycle:'h23'}).format(v2VerifiedAt):'';
       time.hidden=!time.textContent;
-      $('tlStatusDetail').textContent=[view.label,time.textContent?'最終確認: '+time.textContent+' (JST)':'',v2Panel.querySelector('#tlV2Message')?.textContent,pending?'端末に保持した変更はSyncで再送できます。':''].filter(Boolean).join('\n');
+      $('tlStatusDetail').textContent=[view.label,time.textContent?'最終確認: '+time.textContent+' (JST)':'',v2Panel.querySelector('#tlV2Message')?.textContent,working&&seconds>=15?'通信やデータ取得に時間がかかっています。処理の完了またはエラー表示をお待ちください。':'',pending?'端末に保持した変更はSyncで再送できます。':''].filter(Boolean).join('\n');
       return;
     }
     const state=$('tlSaveState').dataset.state||'',date=app?.getDate(),dirty=!!(date&&sync.isDirty(date));
@@ -118,7 +118,7 @@ function createInstance(ownerDocument){
   $('tlStatusClose').onclick=()=>{$('tlStatusDialog').close()};
   new MutationObserver(refreshStatus).observe($('tlSaveState'),{attributes:true,attributeFilter:['data-state']});
 
-  let v2LoadStage='';
+  let v2LoadStage='',v2WorkingSince=0;
   const loadStage=stage=>{v2LoadStage=stage;refreshStatus()};
   let v2Session=null,v2Settings=null,v2Busy=false,v2Loading=false,v2Error=null,v2AddOpen=false;
   let v2HiddenSections=[];try{const saved=JSON.parse(storage.getItem('taskliner_v2_hidden_sections_v1')||'[]');if(Array.isArray(saved))v2HiddenSections=[...new Set(saved.filter(id=>typeof id==='string'))]}catch{v2HiddenSections=[]}
@@ -270,16 +270,16 @@ function createInstance(ownerDocument){
       await v2Action(async()=>{
         const repository=v2Repository();
         // Refresh the catalog on first opening so an older local copy cannot omit newly shared repeats.
-        loadStage('今日の準備：同期中…');await repository.sync(date,false);
-        loadStage('今日の準備：リピート取得中…');const catalog=await createTemplateStoreV2(repository).load();
-        loadStage('今日の準備：手帳取得中…');const file=await templates.readFile(`02_techo/${date.slice(0,7)}.md`);
+        loadStage('準備 1/5：同期中…');await repository.sync(date,false);
+        loadStage('準備 2/5：リピート取得中…');const catalog=await createTemplateStoreV2(repository).load();
+        loadStage('準備 3/5：手帳取得中…');const file=await templates.readFile(`02_techo/${date.slice(0,7)}.md`);
         if(!file)throw new Error('手帳を読み込めません。次回の起動時に再試行します。');
-        const settingsFile=await repository.readSettings();
+        loadStage('準備 4/5：時間帯設定取得中…');const settingsFile=await repository.readSettings();
         const settings=settingsFile.text?decodeSettingsV2(settingsFile.text):null;
         if(!settings)throw new Error('時間帯設定を読み込めません。');
         const appointments=globalThis.TaskLinerTechoImport.extractDateTasks(file.text,date);
         if(date!==v2Date()||date!==tokyoMorningDate()||selectedDataMode!=='v2'||repository!==v2Repository())return;
-        loadStage('今日の準備：タスク生成中…');const result=await session.prepareDay(date,daily=>prepareMorningV2({daily,dateKey:date,masters:catalog.masters,repeats:catalog.repeats,appointments,sections:settings.sections}));
+        loadStage('準備 5/5：タスク生成中…');const result=await session.prepareDay(date,daily=>prepareMorningV2({daily,dateKey:date,masters:catalog.masters,repeats:catalog.repeats,appointments,sections:settings.sections}));
         await refreshV2();
         if(!result.alreadyPrepared)v2Message(`今日の準備が完了しました（Repeat ${result.repeatCount}件、手帳 ${result.appointmentCount}件）。`);
       },{remember:false});
@@ -798,7 +798,7 @@ function createInstance(ownerDocument){
   new ResizeObserver(()=>{if(visible)app.refresh()}).observe(element);
   scroll.addEventListener('scroll',()=>{if(visible)rememberedScrollTop=scroll.scrollTop},{passive:true});
   globalThis.setInterval(()=>{if(visible&&ownerDocument.visibilityState==='visible'){checkV2MorningOnOpen();if(selectedDataMode==='v2'&&v2Settings?.movePastTasksToCurrentSection&&!v2Busy&&!v2Loading&&!v2Syncing)void refreshV2()}},60000);
-  globalThis.setInterval(()=>{if(visible&&ownerDocument.visibilityState==='visible')updateV2Elapsed()},1000);
+  globalThis.setInterval(()=>{if(visible&&ownerDocument.visibilityState==='visible'){updateV2Elapsed();if(selectedDataMode==='v2'&&(v2Busy||v2Loading||v2Syncing))refreshStatus()}},1000);
   void applyDataMode(selectedDataMode,{persist:false});
   const api={element,root,setLayoutMode(mode){body.dataset.layout=mode;},getDate:app.getDate,navigate:app.navigate,exportMarkdown:app.exportMarkdown,createV2Repository(){return sync.v2Repository(request)},setVisible(value){if(!value&&visible&&element.isConnected)rememberedScrollTop=scroll.scrollTop;visible=value;if(value){scroll.scrollTop=rememberedScrollTop;requestAnimationFrame(()=>{if(visible){scroll.scrollTop=rememberedScrollTop;app.refresh();v2MorningRetryAt=0;checkV2MorningOnOpen()}});scheduleSave()}},save,pull};
   if(sync.isDirty(app.getDate())){restoreDraft(app.getDate());$('tlSaveState').dataset.state='dirty';refreshStatus();scheduleSave()}
