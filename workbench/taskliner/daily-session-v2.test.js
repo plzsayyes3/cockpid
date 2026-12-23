@@ -78,6 +78,26 @@ test('addMany writes a repeat batch with its stable references in one commit', a
   assert.equal(commits.length, 1);
 });
 
+test('time section assignment is persisted once without changing execution log', async () => {
+  const { session, files, paths, commits } = setup();
+  const settings = [
+    { sectionID: '04000000-0000-4000-8000-000000000004', name: '4-9', displayOrder: 0, startHour: 4, endHour: 9, enabled: true },
+    { sectionID: '09000000-0000-4000-8000-000000000009', name: '9-19', displayOrder: 1, startHour: 9, endHour: 19, enabled: true },
+    { sectionID: '19000000-0000-4000-8000-000000000019', name: '19-23', displayOrder: 2, startHour: 19, endHour: 23, enabled: true },
+    { sectionID: '23000000-0000-4000-8000-000000000023', name: '23-4', displayOrder: 3, startHour: 23, endHour: 4, enabled: true },
+  ];
+  await session.load(dateKey);
+  const originalLog = files[paths.log];
+  await session.applyTimeSections(dateKey, { sections: settings, now: '09:00' });
+  const first = JSON.parse(files[paths.daily]);
+  assert.equal(first.tasks[0].sectionID, settings[1].sectionID);
+  assert.equal(first.extensions.timeSectionsAssignedV1, true);
+  assert.equal(files[paths.log], originalLog);
+  await session.applyTimeSections(dateKey, { sections: settings, now: '20:00' });
+  assert.equal(JSON.parse(files[paths.daily]).tasks[0].sectionID, settings[1].sectionID);
+  assert.equal(commits.length, 1);
+});
+
 test('execution can start and complete with unique event identities in one event log', async () => {
   const { session, files, paths } = setup();
   await session.load(dateKey);

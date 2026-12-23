@@ -5,6 +5,20 @@ export function nextTaskAfterV2(tasks, runningTaskID) {
   return tasks.slice(currentIndex + 1).find(task => ['todo', 'deferred'].includes(task.status)) || null;
 }
 
+export function visibleTasksForSectionsV2(tasks, hiddenSectionIDs = []) {
+  const hidden = new Set(hiddenSectionIDs);
+  return (Array.isArray(tasks) ? tasks : []).filter(task => task.status === 'running' || !hidden.has(task.sectionID));
+}
+
+export function sectionGroupsV2(tasks, sections = []) {
+  const ordered = [...sections].filter(section => section.enabled).sort((a, b) => a.displayOrder - b.displayOrder);
+  const groups = ordered.map(section => ({ section, tasks: tasks.filter(task => task.sectionID === section.sectionID) })).filter(group => group.tasks.length);
+  const known = new Set(ordered.map(section => section.sectionID));
+  const unassigned = tasks.filter(task => !known.has(task.sectionID));
+  if (unassigned.length) groups.push({ section: { sectionID: '__unassigned__', name: '時間帯未設定' }, tasks: unassigned });
+  return groups;
+}
+
 export function executionStartAtV2(task, executionLog) {
   const recorded = Date.parse(task?.startedAt || '');
   if (Number.isFinite(recorded)) return recorded;

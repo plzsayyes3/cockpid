@@ -42,13 +42,15 @@
 **Interfaces:**
 - Produce `defaultSectionsV2()` returning stable UUID section records for the four exact initial ranges.
 - Produce `sectionForTimeV2(sections, time)` returning the enabled section record or `null`; accept `HH:mm` and Date input.
-- Produce `assignTaskSectionV2(task, sections, now, {initialMigration})` returning a copied task with the appropriate sectionID.
+- Produce `assignTaskSectionV2(task, sections, now, {initialMigration = false})` returning a copied task with the appropriate sectionID.
+- Produce `migrateTimeSectionsSettingsV2(settings)` returning `{ settings, changed }`; once per unmarked settings document it replaces old manual sections with defaults and writes the marker.
 - Add optional settings boolean `movePastTasksToCurrentSection`; decode legacy settings without the field as `false`.
+- Add settings migration marker `timeSectionsVersion: 1`; migrate unmarked legacy section records to the four defaults and preserve all other settings fields.
 
-- [ ] Write failing tests for four exact boundaries, midnight wrap, invalid time, planned-time assignment, and unplanned current-time assignment.
-- [ ] Run `node --test workbench/taskliner/section-timing-v2.test.js workbench/taskliner/settings-v2.test.js`; confirm expected failures.
-- [ ] Implement default sections and assignment functions; validate ranges cover 24h contiguously without overlap or gaps.
-- [ ] Run the focused tests and confirm pass; verify settings codec round-trips the new policy while preserving unknown properties.
+- [x] Write failing tests for four exact boundaries, midnight wrap, invalid time, planned-time assignment, unplanned current-time assignment, and legacy settings migration.
+- [x] Run `node --test workbench/taskliner/section-timing-v2.test.js workbench/taskliner/settings-v2.test.js`; confirm expected failures.
+- [x] Implement default sections, assignment functions, and marker-based settings migration; validate the versioned four ranges cover 24h contiguously without overlap or gaps.
+- [x] Run the focused tests and confirm pass; verify settings codec round-trips the new policy while preserving unknown properties.
 
 ### Task 2: Daily document migration and overdue policy
 
@@ -63,10 +65,10 @@
 - Planned tasks always map from `plannedTime`; unplanned tasks map only during first migration; later they keep sectionID.
 - Overdue movement applies only when enabled, for current operational day and todo/deferred tasks whose planned time is earlier than now. Completed/running tasks are untouched.
 
-- [ ] Add tests for planned-time change, one-time no-plan migration, repeat application idempotency, disabled overdue policy, enabled overdue policy, status protection, and historical-day protection.
-- [ ] Run focused section timing tests and confirm they fail for the missing logic.
-- [ ] Implement migration and overdue policy without changing execution log or task order.
-- [ ] Run focused tests plus `node --test workbench/taskliner/daily-session-v2.test.js workbench/taskliner/daily-mutations-v2.test.js`.
+- [x] Add tests for planned-time change, one-time no-plan migration, repeat application idempotency, disabled overdue policy, enabled overdue policy, status protection, and historical-day protection.
+- [x] Run focused section timing tests and confirm they fail for the missing logic.
+- [x] Implement migration and overdue policy without changing execution log or task order.
+- [x] Run focused tests plus `node --test workbench/taskliner/daily-session-v2.test.js workbench/taskliner/daily-mutations-v2.test.js`.
 
 ### Task 3: Repeat and task creation integration
 
@@ -81,10 +83,10 @@
 - V2 quick-add derives sectionID from plannedTime; remove manual section selection from V2 quick-add.
 - Editing plannedTime recomputes sectionID in the same V2 daily operation.
 
-- [ ] Add tests covering Repeat with plannedTime in each range, unplanned Repeat fallback, and V2 add/update assignment.
-- [ ] Run affected repeat and wiring tests and confirm failures first.
-- [ ] Implement V2 task and Repeat integration; leave V1 repeat creator unchanged.
-- [ ] Run `node --test workbench/taskliner/repeat-v2.test.js workbench/taskliner/controller-v2-wiring.test.js workbench/taskliner/daily-mutations-v2.test.js`.
+- [x] Add tests covering Repeat with plannedTime in each range, unplanned Repeat fallback, and V2 add/update assignment.
+- [x] Run affected repeat and wiring tests and confirm failures first.
+- [x] Implement V2 task and Repeat integration; leave V1 repeat creator unchanged.
+- [x] Run `node --test workbench/taskliner/repeat-v2.test.js workbench/taskliner/controller-v2-wiring.test.js workbench/taskliner/daily-mutations-v2.test.js`.
 
 ### Task 4: Section filtering and presentation
 
@@ -102,9 +104,9 @@
 - Provide per-section toggles and “すべて表示”; preserve filter in localStorage.
 - Display section labels from current settings; never infer V2 membership from Markdown headings or legacy `customOrder.sectionByTaskID`.
 
-- [ ] Add tests for filter subsets, all-visible reset, unknown/removed IDs, and running card exemption.
-- [ ] Run focused filter tests and confirm failure.
-- [ ] Implement the filter menu and time-range section headers with accessible labels.
+- [x] Add tests for filter subsets, all-visible reset, unknown/removed IDs, and running card exemption.
+- [x] Run focused filter tests and confirm failure.
+- [x] Implement the filter menu and time-range section headers with accessible labels.
 - [ ] Run focused tests and inspect layout at narrow/mobile and desktop widths.
 
 ### Task 5: Persistence, migration safety, and full verification
@@ -114,9 +116,9 @@
 - Modify: `workbench/taskliner/controller-v2-wiring.test.js`
 - Modify existing focused tests only if required by changed behavior.
 
-- [ ] Add a wiring test proving initial section migration is persisted once, does not rewrite logs, and leaves completed/running/past-day documents unchanged.
-- [ ] Implement settings load, migration, overdue checks at V2 open and section boundary changes, and regular draft/Sync integration.
-- [ ] Verify failed settings/daily writes retain the local draft and never apply a partially migrated screen state.
-- [ ] Run focused tests for settings, session, migration, repeat, filter and wiring.
-- [ ] Run the full CI command: `node --test workbench/taskliner/*.test.js workbench/planner/*.test.js workbench/year-ring*.test.js`.
-- [ ] Review diff for V1, native, schemaVersion, task identity, ordering, and execution-log changes; confirm none were unintentionally altered.
+- [x] Add a wiring test proving settings migration uses the latest expected GitHub head and initial daily section migration is persisted once; confirm logs and completed/running/past-day documents are unchanged.
+- [x] Implement compare-and-swap settings migration, settings load, daily migration, overdue checks at V2 open and section boundary changes, and regular draft/Sync integration.
+- [x] Verify failed settings/daily writes retain the local draft and never apply a partially migrated screen state.
+- [x] Run focused tests for settings, session, migration, repeat, filter and wiring.
+- [x] Run the full CI command: `node --test workbench/taskliner/*.test.js workbench/planner/*.test.js workbench/year-ring*.test.js`.
+- [x] Review diff for V1, native, schemaVersion, task identity, ordering, and execution-log changes; confirm none were unintentionally altered.

@@ -74,3 +74,25 @@ test('V2 morning preparation runs on opening and on operational date rollover',(
   assert.match(source,/extractDateTasks\(file\.text,date\)/);
   assert.match(source,/checkV2MorningOnOpen\(\)/);
 });
+
+test('V2 sections migrate settings by expected head, group tasks, and expose the overdue policy',()=>{
+  assert.match(source,/migrateTimeSectionsSettingsV2/);
+  assert.match(source,/expectedHead:settingsFile\.headSHA/);
+  assert.match(source,/applyTimeSections\(/);
+  assert.match(source,/tlV2FilterToggle/);
+  assert.match(source,/tlV2MovePast/);
+  assert.match(source,/applyTimeSections\(/);
+  assert.match(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)),'section-timing-v2.js'),'utf8'),/sectionForTimeV2/);
+  assert.match(source,/section-filter/);
+});
+
+test('V2 add, planned-time edits, Repeat generation, and morning preparation use time sections',()=>{
+  assert.match(source,/assignTaskSectionV2/);
+  assert.match(source,/sections:v2Settings\.sections/);
+  assert.match(source,/plannedTime=String\(fields\.get\('plannedTime'\)\|\|''\)/);
+  assert.doesNotMatch(source,/<select name="section"/);
+});
+
+test('V2 section filter ignores malformed locally saved values',()=>{
+  assert.match(source,/if\(Array\.isArray\(saved\)\)v2HiddenSections=\[\.\.\.new Set\(saved\.filter\(id=>typeof id==='string'\)\)\]/);
+});

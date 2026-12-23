@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { generateDueRepeatsV2 } from './repeat-v2.js';
+import { defaultSectionsV2 } from './section-timing-v2.js';
 
 test('daily and weekly repeats generate stable template-linked task snapshots once', () => {
   const master = { id: 'ba3c487a-a56d-4544-b4bc-81199061a26d', title: '連絡', sectionID: '1af913a6-ff9e-41f4-a7a6-cbdbab934bb5', estimateMinutes: 5, enabled: true, link: { url: 'shortcuts://run-shortcut?name=連絡' } };
@@ -37,4 +38,23 @@ test('legacy weekday, biweekly, nth-weekday and month-end rules keep their sched
   assert.equal(count('2026-12-14'),1); // weekday only: alternate week
   assert.equal(count('2026-12-21'),3); // weekday + alternate week + third Monday
   assert.equal(count('2026-12-31'),2); // weekday + month end
+});
+
+test('Repeat section follows planned clock instead of stale template section', () => {
+  const sections = defaultSectionsV2();
+  const times = ['06:30', '12:00', '20:00', '23:30'];
+  for (const [index, plannedTime] of times.entries()) {
+    const task = generateDueRepeatsV2({
+    dateKey: '2026-12-21', sections, now: '05:00',
+    repeats: [{ id: 'a4a2db20-14c2-42be-82f6-c890e39e06f3', title: '夜', sectionID: '1af913a6-ff9e-41f4-a7a6-cbdbab934bb5', estimateMinutes: 5, enabled: true, plannedTime, schedule: { frequency: 'daily' } }],
+    createID: () => 'c395b966-0735-4b57-b6b5-7399c2af7b11',
+  })[0];
+    assert.equal(task.sectionID, sections[index].sectionID);
+  }
+  const unplanned = generateDueRepeatsV2({
+    dateKey: '2026-12-21', sections, now: '20:00',
+    repeats: [{ id: 'dd9e5cf0-f1f6-45a2-a71a-da0492087d2d', title: '今', sectionID: '1af913a6-ff9e-41f4-a7a6-cbdbab934bb5', estimateMinutes: 5, enabled: true, schedule: { frequency: 'daily' } }],
+    createID: () => 'e978c3ce-efca-4d66-96cf-a4bf974f8a62',
+  })[0];
+  assert.equal(unplanned.sectionID, sections[2].sectionID);
 });

@@ -45,6 +45,15 @@ test('updateTaskV2 can change or clear planned time and deep link without losing
   assert.equal('link' in cleared.tasks[0], false);
 });
 
+test('updateTaskV2 can atomically reassign a planned task section', () => {
+  const target = '04000000-0000-4000-8000-000000000004';
+  const updated = updateTaskV2(base, taskID, { plannedTime: '08:30', sectionID: target });
+  assert.equal(updated.tasks[0].plannedTime, '08:30');
+  assert.equal(updated.tasks[0].sectionID, target);
+  assert.equal(base.tasks[0].sectionID, section);
+  assert.throws(() => updateTaskV2(base, taskID, { sectionID: 'not-a-uuid' }), /UUID/i);
+});
+
 test('removeTaskV2 removes only the selected non-running task', () => {
   const removed = removeTaskV2(base, taskID);
   assert.deepEqual(removed.tasks, []);

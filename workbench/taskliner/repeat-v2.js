@@ -1,3 +1,5 @@
+import { assignTaskSectionV2 } from './section-timing-v2.js?v=20261223-time-sections';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isoWeekday(dateKey) {
@@ -35,7 +37,7 @@ function isDue(repeat, dateKey) {
 }
 
 /** Build immutable daily task snapshots from enabled V2 Repeat and Master records. */
-export function generateDueRepeatsV2({ dateKey, masters = [], repeats = [], existingTasks = [], createID = () => globalThis.crypto.randomUUID() } = {}) {
+export function generateDueRepeatsV2({ dateKey, masters = [], repeats = [], existingTasks = [], sections, now = new Date(), createID = () => globalThis.crypto.randomUUID() } = {}) {
   const parsedDate = typeof dateKey === 'string' ? new Date(`${dateKey}T00:00:00Z`) : null;
   if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !Number.isFinite(parsedDate?.valueOf()) || parsedDate.toISOString().slice(0, 10) !== dateKey) throw new TypeError('A valid dateKey is required');
   const masterByID = new Map(masters.map(master => [master.id, master]));
@@ -50,11 +52,12 @@ export function generateDueRepeatsV2({ dateKey, masters = [], repeats = [], exis
     if (!UUID.test(String(taskID)) || seen.has(taskID)) throw new TypeError('Generated daily task IDs must be unique UUIDs');
     seen.add(taskID);
     const source = master || repeat;
-    return {
+    const task = {
       taskID, title: String(source.title || repeat.title).trim(), sectionID: repeat.sectionID || source.sectionID,
       estimateMinutes: Number.isInteger(repeat.estimateMinutes) ? repeat.estimateMinutes : source.estimateMinutes,
       ...(repeat.masterID ? { masterID: repeat.masterID } : {}), repeatID: repeat.id,
       ...(repeat.plannedTime ? { plannedTime: repeat.plannedTime } : {}), ...(repeat.link ? { link: structuredClone(repeat.link) } : source.link ? { link: structuredClone(source.link) } : {}),
     };
+    return sections ? assignTaskSectionV2(task, sections, now, { initialMigration: true }) : task;
   }).filter(Boolean);
 }
