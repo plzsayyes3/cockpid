@@ -128,15 +128,15 @@ function createInstance(ownerDocument){
   };
   const v2Date=()=>app.getDate();
   const v2Store=createIndexedTaskStore();
-  let v2LocalRepository, v2Namespace, v2Undo=null;
+  let v2LocalRepository, v2Namespace, v2AuthToken, v2Undo=null;
   let v2InitialPull = false,v2RefreshAfterAction=false,v2MorningRunning=false,v2MorningRetryAt=0;
   let lastOperationalDate=globalThis.TaskLinerDate.operationalDayKey(new Date(),4);
   function v2Repository(){
     const config=sync.config(), namespace=JSON.stringify([config.repo,config.branch,config.folder]);
-    if(namespace!==v2Namespace){
+    if(namespace!==v2Namespace||config.token!==v2AuthToken){
       v2InitialPull=false;v2Undo=null;v2MorningRetryAt=0;
       v2LocalRepository=createLocalRepositoryV2({remote:sync.v2Repository(request),store:v2Store,namespace});
-      v2Namespace=namespace;
+      v2Namespace=namespace;v2AuthToken=config.token;
     }
     return v2LocalRepository;
   }
