@@ -86,7 +86,7 @@ function createInstance(ownerDocument){
   const fail=error=>{statusError=true;$('tlStatus').textContent=error?.message||String(error);if(reconciliation)$('tlReconcileReason').textContent=$('tlStatus').textContent;refreshStatus()};
   function refreshStatus(){
     if(selectedDataMode==='v2'){
-      const date=app?.getDate(),pending=(v2Session?.pending()||[]).length+v2PendingCount,working=v2Loading?(v2LoadStage||'読込中…'):v2Busy?'処理中…':v2Syncing?'同期中…':'',verified=!!(date&&v2VerifiedDate===date);
+      const date=app?.getDate(),pending=(v2Session?.pending()||[]).length+v2PendingCount,working=v2Loading?(v2LoadStage||'読込中…'):v2Busy?(v2LoadStage||'処理中…'):v2Syncing?'同期中…':'',verified=!!(date&&v2VerifiedDate===date);
       const view=syncStatusView({state:v2Error?'error':'',dirty:pending>0,count:pending,working,verified,error:!!v2Error});
       const bar=$('tlStatusBar'),label=$('tlSaveState'),time=$('tlStatusTime');
       $('tlForceSave').hidden=true;
@@ -261,27 +261,27 @@ function createInstance(ownerDocument){
   function reorderV2(tasks,from,to,dateKey){if(to<0||to>=tasks.length)return;const order=tasks.map(task=>task.taskID),[moved]=order.splice(from,1);order.splice(to,0,moved);v2Action(async()=>{await v2Session.reorder(dateKey,order);await refreshV2()})}
   async function prepareV2Morning(){
     const date=tokyoMorningDate(), session=v2Session;
-    if(!date||selectedDataMode!=='v2'||v2Date()!==date||v2MorningRunning||v2Busy||v2Syncing||v2Loading||!session||morningPreparedV2(session.current()?.daily,date))return;
+    if(!date||!sync.config().token||v2Error||selectedDataMode!=='v2'||v2Date()!==date||v2MorningRunning||v2Busy||v2Syncing||v2Loading||!session||morningPreparedV2(session.current()?.daily,date))return;
     if(Date.now()<v2MorningRetryAt)return;
     v2MorningRunning=true;v2MorningRetryAt=Date.now()+300000;
     try{
       await v2Action(async()=>{
         const repository=v2Repository();
         // Refresh the catalog on first opening so an older local copy cannot omit newly shared repeats.
-        await repository.sync(date,false);
-        const catalog=await createTemplateStoreV2(repository).load();
-        const file=await templates.readFile(`02_techo/${date.slice(0,7)}.md`);
+        loadStage('今日の準備：同期中…');await repository.sync(date,false);
+        loadStage('今日の準備：リピート取得中…');const catalog=await createTemplateStoreV2(repository).load();
+        loadStage('今日の準備：手帳取得中…');const file=await templates.readFile(`02_techo/${date.slice(0,7)}.md`);
         if(!file)throw new Error('手帳を読み込めません。次回の起動時に再試行します。');
         const settingsFile=await repository.readSettings();
         const settings=settingsFile.text?decodeSettingsV2(settingsFile.text):null;
         if(!settings)throw new Error('時間帯設定を読み込めません。');
         const appointments=globalThis.TaskLinerTechoImport.extractDateTasks(file.text,date);
         if(date!==v2Date()||date!==tokyoMorningDate()||selectedDataMode!=='v2'||repository!==v2Repository())return;
-        const result=await session.prepareDay(date,daily=>prepareMorningV2({daily,dateKey:date,masters:catalog.masters,repeats:catalog.repeats,appointments,sections:settings.sections}));
+        loadStage('今日の準備：タスク生成中…');const result=await session.prepareDay(date,daily=>prepareMorningV2({daily,dateKey:date,masters:catalog.masters,repeats:catalog.repeats,appointments,sections:settings.sections}));
         await refreshV2();
         if(!result.alreadyPrepared)v2Message(`今日の準備が完了しました（Repeat ${result.repeatCount}件、手帳 ${result.appointmentCount}件）。`);
       },{remember:false});
-    }finally{v2MorningRunning=false;}
+    }finally{v2MorningRunning=false;v2LoadStage='';refreshStatus();}
   }
   function checkV2MorningOnOpen(){
     if(selectedDataMode!=='v2'||!app||v2Busy||v2Loading||v2Syncing||v2MorningRunning)return;
@@ -335,7 +335,7 @@ function createInstance(ownerDocument){
         v2Undo={before,after};
       }
       v2Panel.querySelector('#tlV2Undo').disabled=!v2Undo||after?.headSHA!==v2Undo.after.headSHA||after?.dateKey!==v2Undo.after.dateKey;
-      v2Busy=false;await updateV2Status().catch(()=>{});refreshStatus();scheduleV2Sync();
+      v2Busy=false;v2LoadStage='';refreshStatus();scheduleV2Sync();void updateV2Status().then(refreshStatus).catch(()=>{});
     }
   }
   v2Panel.querySelector('#tlV2Undo').onclick=()=>v2Action(async()=>{
@@ -350,7 +350,7 @@ function createInstance(ownerDocument){
     selectedDataMode=mode==='v2'?'v2':'v1';$('tlDataMode').value=selectedDataMode;$('tlV2SectionSettings').hidden=selectedDataMode!=='v2';
     if(persist)storage.setItem('taskliner_data_mode_v1',selectedDataMode);
     const isV2=selectedDataMode==='v2';body.dataset.dataMode=selectedDataMode;root.querySelector('.tl-scroll').hidden=isV2;v2Panel.hidden=!isV2;
-    if(isV2){await refreshV2();if(!v2InitialPull){v2InitialPull=true;const needsMorning=v2Date()===tokyoMorningDate()&&!morningPreparedV2(v2Session?.current()?.daily,v2Date());if(needsMorning)await prepareV2Morning();else void syncV2(false).catch(()=>{})}}else{scroll.scrollTop=rememberedScrollTop;app.refresh()}
+    if(isV2){await refreshV2();if(v2Error||!sync.config().token)return;if(!v2InitialPull){v2InitialPull=true;const needsMorning=v2Date()===tokyoMorningDate()&&!morningPreparedV2(v2Session?.current()?.daily,v2Date());if(needsMorning)await prepareV2Morning();else void syncV2(false).catch(()=>{})}}else{scroll.scrollTop=rememberedScrollTop;app.refresh()}
   }
   $('tlDataMode').onchange=event=>applyDataMode(event.currentTarget.value);
   v2Panel.querySelector('#tlV2GenerateRepeats').onclick=()=>v2Action(async()=>{if(!v2Session?.current())throw new Error('先にJSON V2を読み込んでください。');const date=v2Date(),catalog=await createTemplateStoreV2(v2Repository()).load();if(date!==v2Date())throw new Error('日付が変わったため生成を中止しました。');const generated=generateDueRepeatsV2({dateKey:date,masters:catalog.masters,repeats:catalog.repeats,existingTasks:v2Session.current().daily.tasks,sections:v2Settings.sections,now:new Date()});if(!generated.length){v2Message('今日生成できるRepeatはありません。');return}await v2Session.addMany(date,generated);await refreshV2();v2Message(`Repeatから${generated.length}件を追加しました。`)});
