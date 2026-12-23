@@ -146,3 +146,18 @@ test('interruption excludes paused time from remaining estimate', async () => {
  const result=await executeTaskOperationV2({...base,kind:'completed',occurredAt:'2026-12-19T09:20:00+09:00',operationID:'80a39dd0-e47f-42ed-9987-8622b2064114',eventID:'c0880805-4b5a-4211-9324-44c87a2a2c88',duplicateTaskID:'0bf182b8-0955-48c7-89dc-2e813c77287b'});
  assert.equal(result.daily.tasks[1].estimateMinutes,15);
 });
+
+test('completion and interruption across 04:00 retain original execution day and are idempotent', async () => {
+ const repository=memoryRepository();
+ const base={repository,dateKey:date,taskID};
+ await executeTaskOperationV2({...base,kind:'started',occurredAt:'2026-12-20T03:55:00+09:00',operationID:'16ce4ad4-da14-4c17-91dc-4eb990de8af1',eventID:'4807baa6-2ea2-4f95-b642-fd2aa00e59ed',executionID});
+ const finish={...base,kind:'completed',occurredAt:'2026-12-20T04:10:00+09:00',operationID:'80a39dd0-e47f-42ed-9987-8622b2064114',eventID:'c0880805-4b5a-4211-9324-44c87a2a2c88',duplicateTaskID:'0bf182b8-0955-48c7-89dc-2e813c77287b'};
+ const result=await executeTaskOperationV2(finish);
+ assert.equal(result.daily.tasks[0].status,'completed');
+ assert.equal(result.daily.tasks[1].estimateMinutes,10);
+ const log=decodeExecutionLogV2(repository.contents[`09_taskchute/v2/execution-logs/${date}.json`],date);
+ assert.equal(log.events[1].executionID,executionID);
+ assert.equal(log.events[1].occurredAt,finish.occurredAt);
+ assert.equal((await executeTaskOperationV2(finish)).alreadyApplied,true);
+ assert.equal(repository.commits,2);
+});
