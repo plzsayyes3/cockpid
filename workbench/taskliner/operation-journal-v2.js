@@ -38,7 +38,9 @@ function validateOperation(operation) {
   }
   if (!KINDS.has(operation.kind)) throw new TypeError('Unsupported operation kind');
   if (typeof operation.occurredAt !== 'string' || !Number.isFinite(Date.parse(operation.occurredAt))) throw new TypeError('occurredAt must be a date-time');
-  if (jstOperationalDate(operation.occurredAt) !== operation.dateKey) throw new TypeError('occurredAt does not belong to the supplied 04:00 JST operational date');
+  const eventDate = jstOperationalDate(operation.occurredAt);
+  const continuation = ['paused','resumed','completed','cancelled'].includes(operation.kind) && eventDate > operation.dateKey;
+  if (eventDate !== operation.dateKey && !continuation) throw new TypeError('occurredAt does not belong to the supplied 04:00 JST operational date');
   if (operation.kind === 'started' && (typeof operation.executionID !== 'string' || !UUID.test(operation.executionID))) {
     throw new TypeError('executionID must be a UUID for a start operation');
   }
