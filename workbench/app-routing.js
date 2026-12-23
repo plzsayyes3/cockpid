@@ -214,7 +214,7 @@
   async function renderPlanner(version) {
     appContent.textContent = '手帳を開いています…';
     try {
-      if (!plannerModule) plannerModule = import('./planner/controller.mjs?v=20261223-settings-tabs');
+      if (!plannerModule) plannerModule = import('./planner/controller.mjs?v=20261223-minimal-controls');
       const module = await plannerModule;
       if (version !== routeVersion || !appWindow.classList.contains('open')) return;
       plannerInstance = module.mount(appContent);
@@ -227,7 +227,7 @@
   async function renderTaskliner(version) {
     appContent.textContent = 'TaskLinerを読み込んでいます…';
     try {
-      if (!tasklinerModule) tasklinerModule = import('./taskliner/controller.mjs?v=20261223-settings-tabs');
+      if (!tasklinerModule) tasklinerModule = import('./taskliner/controller.mjs?v=20261223-minimal-controls');
       const module = await tasklinerModule;
       if (version !== routeVersion || !appWindow.classList.contains('open')) return;
       tasklinerInstance = module.mount(appContent);
