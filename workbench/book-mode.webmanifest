@@ -1,16 +1,16 @@
 {
-  "id": "./taskliner-app.html",
-  "name": "TaskLiner",
-  "short_name": "TaskLiner",
-  "description": "JSON V2で動作するTaskLiner",
-  "start_url": "./taskliner-app.html",
+  "id": "./book.html",
+  "name": "システム手帳",
+  "short_name": "Book Mode",
+  "description": "独立して起動するシステム手帳",
+  "start_url": "./book.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f8f7f2",
   "theme_color": "#f8f7f2",
   "icons": [
     {
-      "src": "./taskliner-icon.svg",
+      "src": "./book-mode-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
