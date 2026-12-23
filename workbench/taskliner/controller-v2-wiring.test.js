@@ -56,7 +56,7 @@ test('V2 specified completion distinguishes finish only from finish and next, an
   assert.match(source, /value="end-only">終了<\/button>/);
   assert.match(source, /value="next">指定時刻で終了して次へ<\/button>/);
   assert.match(source, /finishAndStartNextV2\(running,result.at,minimal\?\$\('tlV2StartNext'\)\.checked:event.submitter\?\.value==='next',minimal&&\$\('tlV2Interrupt'\)\.checked\)/);
-  assert.match(source, /next=startNext\?nextTaskAfterV2\(tasks,running.taskID\):null/);
+  assert.match(source, /next=startNext\?firstVisibleNextV2\(tasks,running.taskID\):null/);
   assert.match(source, /v2Session\.undo\(v2Date\(\),undo.before,undo.after\)/);
 });
 
@@ -95,4 +95,11 @@ test('V2 add, planned-time edits, Repeat generation, and morning preparation use
 
 test('V2 section filter ignores malformed locally saved values',()=>{
   assert.match(source,/if\(Array\.isArray\(saved\)\)v2HiddenSections=\[\.\.\.new Set\(saved\.filter\(id=>typeof id==='string'\)\)\]/);
+});
+
+test('V2 next task follows visible sections and cross-day completion uses target date',()=>{
+  assert.match(source,/function firstVisibleNextV2\(tasks,runningID\)\{return sectionGroupsV2\(visibleTasksForSectionsV2/);
+  assert.match(source,/v2Session\.perform\(date,running\.taskID,'completed'/);
+  assert.match(source,/app\.navigate\(targetDate\)/);
+  assert.match(source,/v2Session\.perform\(nextDate,next\.taskID/);
 });
