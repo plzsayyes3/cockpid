@@ -778,6 +778,7 @@ function createInstance(ownerDocument){
   }
   const activateNote=event=>{const link=event.target.closest?.('.task-wikilink');if(!link||event.type==='keydown'&&!['Enter',' '].includes(event.key))return;event.preventDefault();event.stopPropagation();openNote(link.title.replace(/^\[\[/,'').replace(/\]\]$/,'')).catch(error=>fail(error))};root.addEventListener('click',activateNote,true);root.addEventListener('keydown',activateNote,true);$('tlNoteClose').onclick=()=>{$('tlNote').hidden=true};
   let startY=null;scroll.addEventListener('touchstart',event=>{startY=event.touches.length===1&&scroll.scrollTop<=0?event.touches[0].clientY:null},{passive:true});scroll.addEventListener('touchend',event=>{const end=event.changedTouches[0]?.clientY;if(startY!==null&&end-startY>=120)pull().catch(error=>fail(error));startY=null},{passive:true});
+  globalThis.addEventListener('cockpid-github-token-changed',()=>{displayConfig();v2Namespace=undefined;v2MorningRetryAt=0;if(selectedDataMode==='v2')void applyDataMode('v2',{persist:false});else refreshStatus()});
   globalThis.addEventListener('online',()=>{if(selectedDataMode==='v2')scheduleV2Sync()});
   ownerDocument.addEventListener('visibilitychange',()=>{if(selectedDataMode==='v1'&&ownerDocument.visibilityState==='hidden'&&sync.isDirty(app.getDate()))save().catch(()=>{});else if(visible){scheduleSave();scheduleV2Sync();if(ownerDocument.visibilityState==='visible'){v2MorningRetryAt=0;checkV2MorningOnOpen()}}});
   new ResizeObserver(()=>{if(visible)app.refresh()}).observe(element);
