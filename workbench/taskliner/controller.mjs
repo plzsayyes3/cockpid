@@ -109,7 +109,12 @@ function createInstance(ownerDocument){
     $('tlStatusDetail').textContent=[view.label,time.textContent?'最終確認: '+time.textContent+' (JST)':'',$('tlStatus').textContent,dirty?'端末に保持した変更はSyncで再送できます。':''].filter(Boolean).join('\n');
   }
   $('tlStatusDialog').insertBefore($('tlReconcile'),$('tlStatusClose'));
-  $('tlStatusBar').onclick=()=>{$('tlStatusDialog').showModal()};
+  const statusForcePull=ownerDocument.createElement('button');
+  statusForcePull.type='button';statusForcePull.textContent='強制Pull（GitHubを正とする）';
+  statusForcePull.id='tlStatusForcePull';statusForcePull.hidden=true;
+  $('tlStatusDialog').insertBefore(statusForcePull,$('tlStatusClose'));
+  statusForcePull.onclick=()=>{$('tlStatusDialog').close();$('tlRecover').click()};
+  $('tlStatusBar').onclick=()=>{statusForcePull.hidden=selectedDataMode!=='v2';statusForcePull.disabled=v2Busy||v2Loading||v2Syncing;$('tlStatusDialog').showModal()};
   $('tlStatusClose').onclick=()=>{$('tlStatusDialog').close()};
   new MutationObserver(refreshStatus).observe($('tlSaveState'),{attributes:true,attributeFilter:['data-state']});
 
