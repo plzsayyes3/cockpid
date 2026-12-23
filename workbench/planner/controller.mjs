@@ -1,4 +1,4 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261223-row-spacing30';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261223-native-running-card';
 import {createNotebook} from './notebook.mjs?v=20261221-book-index2';
 import './layout.js?v=20261221-book-index2';
 
