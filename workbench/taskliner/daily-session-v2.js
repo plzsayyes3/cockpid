@@ -2,7 +2,7 @@ import { decodeDailyV2, encodeDailyV2 } from './daily-document-v2.js';
 import { decodeExecutionLogV2, encodeExecutionLogV2 } from './execution-log-v2.js';
 import { addTaskV2, addTasksV2, removeTaskV2, reorderTasksV2, updateTaskV2 } from './daily-mutations-v2.js';
 import { createOperationJournalV2 } from './operation-journal-v2.js';
-import { createTaskOperationCoordinatorV2 } from './task-operation-coordinator-v2.js';
+import { createTaskOperationCoordinatorV2 } from './task-operation-coordinator-v2.js?v=20261223-pause-no-time-complete';
 import { dailyV2Paths } from './daily-repository-v2.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
