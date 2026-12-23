@@ -6,10 +6,23 @@ export default `
   <button id="tlMenuToggle" type="button" aria-expanded="false" aria-controls="tlMenu" aria-label="タスクライナー設定">☰</button>
 </div>
 <section id="tlMenu" class="tl-menu" hidden>
-  <label>TaskLinerデータ<select id="tlDataMode"><option value="v1">V1（Markdown）</option><option value="v2">V2（JSON）</option></select></label>
-  <div id="tlTaskOperations"></div>
+<div class="tl-settings-tabs" role="tablist" aria-label="設定カテゴリ"><button type="button" role="tab" id="tlSettingsTab-appearance" data-settings-tab="appearance" aria-controls="tlSettings-appearance" aria-selected="true" tabindex="0">表示</button><button type="button" role="tab" id="tlSettingsTab-behavior" data-settings-tab="behavior" aria-controls="tlSettings-behavior" aria-selected="false" tabindex="-1">動作</button><button type="button" role="tab" id="tlSettingsTab-repeat" data-settings-tab="repeat" aria-controls="tlSettings-repeat" aria-selected="false" tabindex="-1">定型</button><button type="button" role="tab" id="tlSettingsTab-sync" data-settings-tab="sync" aria-controls="tlSettings-sync" aria-selected="false" tabindex="-1">同期</button></div>
+<div id="tlSettings-appearance" class="tl-settings-panel" role="tabpanel" aria-labelledby="tlSettingsTab-appearance">
+  <label>タスクの文字サイズ <output id="tlFontValue">100%</output><input id="tlFont" type="range" min="50" max="140" step="5" value="100"></label>
+  <label>操作ボタン <output id="tlButtonValue">100%</output><input id="tlButton" type="range" min="50" max="150" step="5" value="100"></label>
+  <label>メニュー・ヘッダー <output id="tlHeaderValue">100%</output><input id="tlHeader" type="range" min="50" max="150" step="5" value="100"></label>
+  <label>行間 <output id="tlLineValue">100%</output><input id="tlLine" type="range" min="30" max="180" step="5" value="100"></label>
+  <label>表示テーマ<select id="tlTheme"><option value="soft">Dusty Blue</option><option value="terminal">Terminal</option></select></label>
   <label>表示順<select id="tlOrder"><option value="custom">任意順</option><option value="markdown">Markdown順</option><option value="execution">実行ログ順</option></select></label>
   <div class="tl-menu-actions"><button id="tlMoveUp" type="button">選択タスク ↑</button><button id="tlMoveDown" type="button">選択タスク ↓</button><button id="tlCompact" type="button" aria-pressed="false">1行表示</button><button id="tlForceSave" type="button" hidden>下書きを照合</button></div>
+</div>
+<div id="tlSettings-behavior" class="tl-settings-panel" role="tabpanel" aria-labelledby="tlSettingsTab-behavior" hidden>
+  <details id="tlV2SectionSettings"><summary>時間帯の動き</summary><label><input id="tlV2MovePast" type="checkbox"> 予定時刻を過ぎた未完了タスクを現在の時間帯へ移動</label></details>
+<details><summary>運用日設定</summary><label>運用日の境目<select id="tlDayBoundaryHour"></select></label><button id="tlDayBoundaryReload" type="button">共有設定を再読込</button><button id="tlDayBoundarySave" type="button">運用日設定をGitHubへ保存</button><span id="tlDayBoundaryStatus" role="status"></span></details>
+<details><summary>その他のタスク操作</summary>  <div id="tlTaskOperations"></div>
+</details>
+</div>
+<div id="tlSettings-repeat" class="tl-settings-panel" role="tabpanel" aria-labelledby="tlSettingsTab-repeat" hidden>
   <nav><a href="https://plzsayyes3.github.io/taskliner_taskchute-line/master.html" target="_blank" rel="noopener">Master ↗</a><a href="https://plzsayyes3.github.io/taskliner_taskchute-line/repeat.html" target="_blank" rel="noopener">Repeat ↗</a></nav>
   <div class="tl-menu-actions"><button id="tlMasterPull" type="button">Master Pull</button><button id="tlGenerate" type="button">Repeatから生成</button><button id="tlRepeatNew" type="button">新規Repeat</button><button id="tlTecho" type="button">手帳からインポート</button></div>
   <form id="tlRepeatForm" class="tl-repeat-form" hidden>
@@ -29,15 +42,13 @@ export default `
     <button id="tlRepeatSave" type="submit">Repeatを保存</button>
     <p id="tlRepeatFeedback" role="status" aria-live="polite"></p>
   </form>
+</div>
+<div id="tlSettings-sync" class="tl-settings-panel" role="tabpanel" aria-labelledby="tlSettingsTab-sync" hidden>
+  <label>TaskLinerデータ<select id="tlDataMode"><option value="v1">V1（Markdown）</option><option value="v2">V2（JSON）</option></select></label>
+  <details><summary>GitHub同期設定</summary><label>Repository<input id="tlRepo" autocomplete="off"></label><label>Branch<input id="tlBranch" autocomplete="off"></label><label>Folder<input id="tlFolder" autocomplete="off"></label><label>Token<input id="tlToken" type="password" autocomplete="off"></label><button id="tlConfigSave" type="button">設定を保存</button></details>
   <div class="tl-menu-actions tl-recovery-actions"><button id="tlRecover" type="button">強制Pull（当日ローカル変更を破棄）</button><button id="tlRestoreBackup" type="button">復旧前に戻す</button></div>
   <p class="tl-recovery-help">V2は当日のGitHub版を正本として読み込み、端末の未同期変更と未送信操作を破棄します。GitHubに当日JSONがない場合は破棄せず中止します。他の日付は変更しません。</p>
-  <label>タスクの文字サイズ <output id="tlFontValue">100%</output><input id="tlFont" type="range" min="50" max="140" step="5" value="100"></label>
-  <label>操作ボタン <output id="tlButtonValue">100%</output><input id="tlButton" type="range" min="50" max="150" step="5" value="100"></label>
-  <label>メニュー・ヘッダー <output id="tlHeaderValue">100%</output><input id="tlHeader" type="range" min="50" max="150" step="5" value="100"></label>
-  <label>行間 <output id="tlLineValue">100%</output><input id="tlLine" type="range" min="30" max="180" step="5" value="100"></label>
-  <label>表示テーマ<select id="tlTheme"><option value="soft">Dusty Blue</option><option value="terminal">Terminal</option></select></label>
-  <details id="tlV2SectionSettings"><summary>時間帯の動き</summary><label><input id="tlV2MovePast" type="checkbox"> 予定時刻を過ぎた未完了タスクを現在の時間帯へ移動</label></details>
-  <details><summary>GitHub同期設定</summary><label>Repository<input id="tlRepo" autocomplete="off"></label><label>Branch<input id="tlBranch" autocomplete="off"></label><label>Folder<input id="tlFolder" autocomplete="off"></label><label>Token<input id="tlToken" type="password" autocomplete="off"></label><button id="tlConfigSave" type="button">設定を保存</button><hr><label>運用日の境目<select id="tlDayBoundaryHour"></select></label><button id="tlDayBoundaryReload" type="button">共有設定を再読込</button><button id="tlDayBoundarySave" type="button">運用日設定をGitHubへ保存</button><span id="tlDayBoundaryStatus" role="status"></span></details>
+</div>
 </section>
 
 <section id="tlReconcile" class="tl-reconcile" hidden aria-labelledby="tlReconcileTitle">
