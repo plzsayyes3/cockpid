@@ -1,4 +1,4 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261223-estimate-inline';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261223-section-menu';
 import {createNotebook} from './notebook.mjs?v=20261221-book-index2';
 import './layout.js?v=20261221-book-index2';
 
