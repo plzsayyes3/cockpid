@@ -19,7 +19,7 @@ import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-p
 import appMarkup from './app-markup.mjs?v=20261220-parity';
 import viewMarkup from './view-markup.mjs?v=20261223-minimal-controls';
 import {createDailyRepositoryV2} from './daily-repository-v2.js?v=20261223-force-pull';
-import {createDailySessionV2} from './daily-session-v2.js?v=20261223-interrupt-copy';
+import {createDailySessionV2} from './daily-session-v2.js?v=20261223-cross-day';
 import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261223-force-pull';
 import {createTemplateStoreV2} from './template-store-v2.js';
 import {generateDueRepeatsV2} from './repeat-v2.js?v=20261223-time-sections';
