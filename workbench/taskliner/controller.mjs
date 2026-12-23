@@ -683,8 +683,8 @@ function createInstance(ownerDocument){
     [data-design="minimal"] .tl-v2-date{grid-area:date}
     [data-design="minimal"] .tl-v2-summary{grid-area:summary}
     [data-design="minimal"] .tl-v2-header-actions{grid-area:actions;gap:4px}
-    [data-design="minimal"] .tl-v2-header-actions button{width:44px;height:44px}
-    [data-design="minimal"] .tl-v2-header-actions svg{width:24px;height:24px;stroke-width:2}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-header-actions button{width:44px;height:44px}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-header-actions svg{width:24px;height:24px;stroke-width:2}
     [data-design="minimal"] .tl-v2-list-tools:before{content:none}
     [data-design="minimal"] .tl-v2-list-tools{justify-content:flex-start;gap:8px}
     [data-design="minimal"] .tl-v2-list-tools .tl-v2-tool-text{display:none}
@@ -709,6 +709,12 @@ function createInstance(ownerDocument){
     #tlV2EndChoices{display:grid;gap:8px;border:0;padding:0;margin:0}
     #tlV2EndForm label{display:flex;align-items:center;gap:8px}
     #tlV2EndForm input[type="radio"],#tlV2EndForm input[type="checkbox"]{width:auto}
+  `;
+  designStyle.textContent+=`
+    [data-design="minimal"] .tl-v2-finish-group{flex-wrap:wrap}
+    [data-design="minimal"] .tl-v2-finish-group>button{flex:1 1 100px;min-width:0}
+    [data-design="minimal"] .tl-v2-heading .tl-v2-date{min-width:0;overflow-wrap:anywhere}
+    [data-design="minimal"] .tl-v2-list-tools{flex-wrap:wrap}
   `;
   root.append(designStyle);
   applyDesign();
