@@ -65,5 +65,6 @@ test('interruption after midnight remains on the original operational day until 
  const finish=op({kind:'completed',occurredAt:'2026-12-20T03:59:00+09:00',duplicateTaskID:'0bf182b8-0955-48c7-89dc-2e813c77287b'});delete finish.executionID;
  assert.equal(journal.enqueue(finish),true);
  assert.deepEqual(createOperationJournalV2({storage}).list(),[finish]);
- assert.throws(()=>journal.enqueue({...finish,occurredAt:'2026-12-20T04:00:00+09:00'}),/operational date/i);
+ assert.equal(journal.enqueue({...finish,operationID:'80a39dd0-e47f-42ed-9987-8622b2064114',occurredAt:'2026-12-20T04:00:00+09:00'}),true);
+ assert.throws(()=>journal.enqueue(op({occurredAt:'2026-12-20T04:00:00+09:00'})),/operational date/i);
 });
