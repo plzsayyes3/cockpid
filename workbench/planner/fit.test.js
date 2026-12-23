@@ -74,7 +74,7 @@ test('DUO calibration assets are independently versioned through the import chai
  const route=read('../app-routing.js'),controller=read('controller.mjs'),notebook=read('notebook.mjs'),index=read('../index.html');
  const version='20261221-book-index2';
  const repeatVersion='20261221-taskliner-v2-phase1';
- const plannerVersion='20261223-cross-day';
+ const plannerVersion='20261223-shared-index';
  const taskController=read('../taskliner/controller.mjs');
  assert.ok(taskController.includes('section-timing-v2.js?v=20261223-time-sections'));
  assert.ok(taskController.includes("file+'?v=20261223-time-sections'"));
