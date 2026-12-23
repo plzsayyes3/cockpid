@@ -32,3 +32,10 @@
 .planner-index button[aria-pressed=true]{background:#4c6658;color:#fffdf8;font-weight:650;box-shadow:inset 3px 0 #31493e}
 .planner-index button:focus-visible{outline:2px solid #59786c;outline-offset:-2px}
 @media(max-height:400px){.planner-index{grid-template-rows:44px minmax(0,1fr) auto}.index-pages{gap:2px}}
+
+/* Shared index: stable page slots when replacing the right page. */
+.planner:not([data-mode=index]){grid-template-rows:minmax(0,1fr)}
+.planner:not([data-mode=index])>.planner-panel[data-side=tasks]{grid-area:1/1/2/2}
+.planner:not([data-mode=index])>.planner-panel:not([data-side=tasks]){grid-area:1/2/2/3}
+.planner:not([data-mode=index])>.planner-index{grid-area:1/3/2/4}
+.planner .index-external iframe{display:block;width:100%;height:100%;border:0;background:#f8f6ef}
