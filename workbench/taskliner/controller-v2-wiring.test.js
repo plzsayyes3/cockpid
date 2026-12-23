@@ -8,7 +8,7 @@ const controllerPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '
 const source = readFileSync(controllerPath, 'utf8');
 
 test('controller injects the imported v2 repository factory into the shared sync service', () => {
-  assert.match(source, /import\s*\{\s*createDailyRepositoryV2\s*\}\s*from\s*['"]\.\/daily-repository-v2\.js['"]/);
+  assert.match(source, /import\s*\{\s*createDailyRepositoryV2\s*\}\s*from\s*['"]\.\/daily-repository-v2\.js(?:\?[^'"]*)?['"]/);
   assert.match(source, /TaskLinerSync\.createSync\(\{[^}]*createV2Repository:\s*createDailyRepositoryV2/);
   assert.match(source, /createV2Repository\(\)\s*\{\s*return\s+sync\.v2Repository\(request\)/);
 });
