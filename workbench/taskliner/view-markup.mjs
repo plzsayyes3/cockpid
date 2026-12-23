@@ -34,7 +34,7 @@ export default `
   <label>タスクの文字サイズ <output id="tlFontValue">100%</output><input id="tlFont" type="range" min="50" max="140" step="5" value="100"></label>
   <label>操作ボタン <output id="tlButtonValue">100%</output><input id="tlButton" type="range" min="50" max="150" step="5" value="100"></label>
   <label>メニュー・ヘッダー <output id="tlHeaderValue">100%</output><input id="tlHeader" type="range" min="50" max="150" step="5" value="100"></label>
-  <label>行間 <output id="tlLineValue">100%</output><input id="tlLine" type="range" min="60" max="180" step="5" value="100"></label>
+  <label>行間 <output id="tlLineValue">100%</output><input id="tlLine" type="range" min="30" max="180" step="5" value="100"></label>
   <label>表示テーマ<select id="tlTheme"><option value="soft">Dusty Blue</option><option value="terminal">Terminal</option></select></label>
   <details><summary>GitHub同期設定</summary><label>Repository<input id="tlRepo" autocomplete="off"></label><label>Branch<input id="tlBranch" autocomplete="off"></label><label>Folder<input id="tlFolder" autocomplete="off"></label><label>Token<input id="tlToken" type="password" autocomplete="off"></label><button id="tlConfigSave" type="button">設定を保存</button><hr><label>運用日の境目<select id="tlDayBoundaryHour"></select></label><button id="tlDayBoundaryReload" type="button">共有設定を再読込</button><button id="tlDayBoundarySave" type="button">運用日設定をGitHubへ保存</button><span id="tlDayBoundaryStatus" role="status"></span></details>
 </section>
