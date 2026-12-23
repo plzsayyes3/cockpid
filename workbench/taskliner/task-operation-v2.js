@@ -118,10 +118,23 @@ export async function executeTaskOperationV2({
   };
   if (duplicateTaskID) {
     if (daily.tasks.some(item => item.taskID === duplicateTaskID)) throw new Error('Duplicate task ID already exists');
-    const start = Date.parse(task.startedAt || '');
+    const history = executionLog.events.filter(item => item.assignmentStatus === 'confirmed' && item.taskID === taskID && item.executionID === activeExecutionID);
+    const start = Date.parse(task.startedAt || history.find(item => item.kind === 'started')?.occurredAt || '');
     const end = Date.parse(occurredAt);
     if (!Number.isFinite(start) || end < start) throw new Error('Invalid interruption time');
-    const remaining = Math.max(0, Math.round(task.estimateMinutes - (end - start) / 60000));
+    let elapsed = 0, activeSince = start;
+    for (const item of history) {
+      const time = Date.parse(item.occurredAt);
+      if (item.kind === 'paused' && activeSince !== null) {
+        if (time < activeSince || time > end) throw new Error('Invalid pause time');
+        elapsed += time - activeSince; activeSince = null;
+      } else if (item.kind === 'resumed' && activeSince === null) {
+        if (time > end) throw new Error('Invalid resume time');
+        activeSince = time;
+      }
+    }
+    if (activeSince !== null) elapsed += end - activeSince;
+    const remaining = Math.max(0, Math.round(task.estimateMinutes - elapsed / 60000));
     const maxOrder = daily.tasks.reduce((max, item) => item.orderKey > max ? item.orderKey : max, '');
     daily.tasks.push({ taskID: duplicateTaskID, title: task.title, status: 'todo', sectionID: task.sectionID,
       orderKey: maxOrder + '~' + duplicateTaskID, estimateMinutes: remaining,
