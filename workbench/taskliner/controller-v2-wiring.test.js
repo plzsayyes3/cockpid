@@ -52,7 +52,7 @@ test('V1 and V2 can be selected from settings and the choice is restored on laun
 });
 
 test('V2 specified completion distinguishes finish only from finish and next, and exposes undo',()=>{
-  assert.match(source, /id="tlV2Undo"[^>]*>↶ 元に戻す/);
+  assert.match(source, /id="tlV2Undo"[^>]*aria-label="元に戻す"/);
   assert.match(source, /value="end-only">終了<\/button>/);
   assert.match(source, /value="next">指定時刻で終了して次へ<\/button>/);
   assert.match(source, /finishAndStartNextV2\(running,result.at,minimal\?\$\('tlV2StartNext'\)\.checked:event.submitter\?\.value==='next',minimal&&\$\('tlV2Interrupt'\)\.checked\)/);
