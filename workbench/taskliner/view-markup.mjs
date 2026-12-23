@@ -36,6 +36,7 @@ export default `
   <label>メニュー・ヘッダー <output id="tlHeaderValue">100%</output><input id="tlHeader" type="range" min="50" max="150" step="5" value="100"></label>
   <label>行間 <output id="tlLineValue">100%</output><input id="tlLine" type="range" min="30" max="180" step="5" value="100"></label>
   <label>表示テーマ<select id="tlTheme"><option value="soft">Dusty Blue</option><option value="terminal">Terminal</option></select></label>
+  <details id="tlV2SectionSettings"><summary>時間帯の動き</summary><label><input id="tlV2MovePast" type="checkbox"> 予定時刻を過ぎた未完了タスクを現在の時間帯へ移動</label></details>
   <details><summary>GitHub同期設定</summary><label>Repository<input id="tlRepo" autocomplete="off"></label><label>Branch<input id="tlBranch" autocomplete="off"></label><label>Folder<input id="tlFolder" autocomplete="off"></label><label>Token<input id="tlToken" type="password" autocomplete="off"></label><button id="tlConfigSave" type="button">設定を保存</button><hr><label>運用日の境目<select id="tlDayBoundaryHour"></select></label><button id="tlDayBoundaryReload" type="button">共有設定を再読込</button><button id="tlDayBoundarySave" type="button">運用日設定をGitHubへ保存</button><span id="tlDayBoundaryStatus" role="status"></span></details>
 </section>
 
