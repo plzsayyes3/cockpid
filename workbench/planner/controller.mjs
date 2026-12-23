@@ -1,5 +1,5 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261223-shared-auth';
-import {createNotebook} from './notebook.mjs?v=20261223-shared-auth';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261223-morning-recovery';
+import {createNotebook} from './notebook.mjs?v=20261223-morning-recovery';
 import './layout.js?v=20261221-book-index2';
 
 let instance;
