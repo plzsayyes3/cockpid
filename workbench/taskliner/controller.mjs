@@ -17,10 +17,10 @@ import {createTaskApp} from './app.mjs?v=20261220-parity';
 import {createTemplateStore} from './template-store.mjs?v=20261221-taskliner-v2-phase1';
 import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-phase1';
 import appMarkup from './app-markup.mjs?v=20261220-parity';
-import viewMarkup from './view-markup.mjs?v=20261223-row-spacing30';
-import {createDailyRepositoryV2} from './daily-repository-v2.js';
-import {createDailySessionV2} from './daily-session-v2.js?v=20261223-journal-no-time-complete';
-import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261221-morning1';
+import viewMarkup from './view-markup.mjs?v=20261223-force-pull';
+import {createDailyRepositoryV2} from './daily-repository-v2.js?v=20261223-force-pull';
+import {createDailySessionV2} from './daily-session-v2.js?v=20261223-force-pull';
+import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261223-force-pull';
 import {createTemplateStoreV2} from './template-store-v2.js';
 import {generateDueRepeatsV2} from './repeat-v2.js';
 import {tokyoMorningDate,morningPreparedV2,prepareMorningV2} from './morning-preparation-v2.js?v=20261221-morning1';
@@ -509,7 +509,21 @@ function createInstance(ownerDocument){
     finally{recoveryBusy=false;body.inert=false;if(sync.isDirty(app.getDate()))scheduleSave()}
   }
   async function restoreRecoveryBackup(){const date=app.getDate(),source=recoverySource(date),backup=recovery.latest(storage,source);if(!backup){status('この日付の復旧前バックアップはありません。');return}if(!window.confirm(`${date} のバックアップを端末に復元しますか？GitHubには自動保存しません。`))return;recoveryBusy=true;clearTimeout(timer);try{const current=app.exportDailyDocument();recovery.createBackup(storage,{...source,markdown:current.markdown,document:current.document,log:activeExecutionLog||current.executionLog,base:dayBase});const log=backup.document?(backup.log||globalThis.TaskLinerExecutionLog.empty(date)):(activeExecutionLog||globalThis.TaskLinerExecutionLog.empty(date)),imported=backup.document?{document:globalThis.TaskLinerDailyDocument.validate(backup.document,date),executionLog:log}:globalThis.TaskLinerDailyDocument.fromMarkdown(backup.markdown,date,log);app.importDailyDocument(imported.document,imported.executionLog||log);activeExecutionLog=imported.executionLog||log;lastCanonicalDocument=clone(imported.document);if(backup.document&&backup.base?.dateKey===date)dayBase=backup.base;setManualSyncHold(date);sync.markDirty(date);persistDraft(date,(readDraft(date)?.count||0)+1);status('バックアップを端末に復元しました。JSONとの照合後、内容を確認してからsyncしてください。');}catch(error){throw error}finally{recoveryBusy=false}}
-  $('tlRecover').onclick=perform(recoverFromGithub);$('tlRestoreBackup').onclick=perform(restoreRecoveryBackup);
+  $('tlRecover').onclick=perform(async()=>{
+    if(selectedDataMode!=='v2')return recoverFromGithub();
+    if(v2Busy||v2Loading||v2Syncing)throw new Error('同期または読込が終わってから強制Pullしてください。');
+    const date=v2Date(),pendingOperations=v2Session?.pending(date).length||0;
+    if(!window.confirm(`${date} のGitHub日次JSON・実行ログを正本として読み直します。端末にあるこの日付の未同期変更と未送信操作${pendingOperations}件は破棄され、復元できません。続けますか？`))return;
+    v2Busy=true;v2Error=null;body.inert=true;refreshStatus();
+    try{
+      const result=await v2Session.forcePull(date);
+      v2Undo=null;
+      await refreshV2();
+      await updateV2Status();
+      v2Message(`${date} のGitHub版を採用しました。端末の当日分変更と未送信操作${result.discardedOperations}件を破棄しました。`);
+    }catch(error){v2Error=error;v2Message(`強制Pullできませんでした。端末の記録は保持しています。${error.message}`);throw error}
+    finally{v2Busy=false;body.inert=false;refreshStatus();scheduleV2Sync()}
+  });$('tlRestoreBackup').onclick=perform(restoreRecoveryBackup);
   const menu=$('tlMenu'),toggle=$('tlMenuToggle');
   toggle.onclick=()=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden))};
   root.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){menu.hidden=true;toggle.setAttribute('aria-expanded','false');$('tlNote').hidden=true}});
