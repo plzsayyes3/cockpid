@@ -1,5 +1,5 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261223-token-refresh';
-import {createNotebook} from './notebook.mjs?v=20261223-token-refresh';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261223-startup-diagnostics';
+import {createNotebook} from './notebook.mjs?v=20261223-startup-diagnostics';
 import './layout.js?v=20261221-book-index2';
 
 let instance;
