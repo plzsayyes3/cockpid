@@ -4,7 +4,7 @@ import { commitDayBundleV2 } from './day-bundle-v2.js';
 import { dailyV2Paths } from './daily-repository-v2.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const KINDS = new Set(['started', 'paused', 'resumed', 'completed', 'cancelled']);
+const KINDS = new Set(['started', 'paused', 'resumed', 'completed', 'completed_without_time', 'cancelled']);
 
 function requireUUID(value, field) {
   if (typeof value !== 'string' || !UUID.test(value)) throw new TypeError(`${field} must be a UUID`);
@@ -18,13 +18,14 @@ function equalEvent(event, expected) {
 function retryMatches(executionLog, task, event, expected) {
   const latestTaskEvent = [...executionLog.events].reverse().find(item => item.taskID === task.taskID);
   if (latestTaskEvent?.eventID !== event.eventID || !equalEvent(event, { ...expected, executionID: event.executionID })) return false;
+  if (event.kind === 'completed_without_time') return !event.executionID && task.status === 'completed';
   const started = executionLog.events.some(item => item.taskID === task.taskID && item.executionID === event.executionID && item.kind === 'started');
   return UUID.test(event.executionID ?? '') && started;
 }
 
 function expectedStatus(kind) {
   if (kind === 'started' || kind === 'resumed') return 'running';
-  if (kind === 'completed') return 'completed';
+  if (kind === 'completed' || kind === 'completed_without_time') return 'completed';
   return 'deferred';
 }
 
@@ -95,6 +96,11 @@ export async function executeTaskOperationV2({
       task.status = 'completed';
       delete task.activeExecutionID;
       break;
+    case 'completed_without_time':
+      if (!['todo', 'deferred'].includes(task.status) || task.activeExecutionID) throw new Error('Task cannot complete without time from its current state');
+      task.status = 'completed';
+      delete task.startedAt;
+      break;
     case 'cancelled':
       if (!['running', 'deferred'].includes(task.status) || !task.activeExecutionID) throw new Error('Task has no execution to cancel');
       activeExecutionID = task.activeExecutionID;
@@ -105,7 +111,7 @@ export async function executeTaskOperationV2({
 
   const event = {
     eventID, operationID, assignmentStatus: 'confirmed', taskID,
-    executionID: activeExecutionID, kind, occurredAt,
+    ...(activeExecutionID ? { executionID: activeExecutionID } : {}), kind, occurredAt,
     taskTitleSnapshot: task.title, sectionIDSnapshot: task.sectionID,
   };
   executionLog.events.push(event);
