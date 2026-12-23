@@ -1,4 +1,4 @@
-import { executeTaskOperationV2 } from './task-operation-v2.js?v=20261223-pause-no-time-complete';
+import { executeTaskOperationV2 } from './task-operation-v2.js?v=20261223-interrupt-copy';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const KINDS = new Set(['started', 'paused', 'resumed', 'completed', 'completed_without_time', 'cancelled']);
@@ -13,18 +13,19 @@ export function createTaskOperationCoordinatorV2({ repository, journal, now = ()
     return executeTaskOperationV2({
       repository, dateKey: operation.dateKey, taskID: operation.taskID, kind: operation.kind,
       occurredAt: operation.occurredAt, operationID: operation.operationID, eventID: operation.eventID,
-      executionID: operation.executionID,
+      executionID: operation.executionID, duplicateTaskID: operation.duplicateTaskID,
     });
   }
 
   return {
-    async perform({ dateKey, taskID, kind, occurredAt, executionID } = {}) {
+    async perform({ dateKey, taskID, kind, occurredAt, executionID, duplicate = false } = {}) {
       if (!UUID.test(String(taskID || ''))) throw new TypeError('taskID must be a UUID');
       if (!KINDS.has(kind)) throw new TypeError('Unsupported execution operation');
       const time = occurredAt === undefined ? now() : new Date(occurredAt);
       if (!(time instanceof Date) || !Number.isFinite(time.valueOf())) throw new TypeError('occurredAt must be a valid date');
       const operation = {
         dateKey, taskID, kind, occurredAt: time.toISOString(), operationID: createID(), eventID: createID(),
+        ...(duplicate && kind === 'completed' ? { duplicateTaskID: createID() } : {}),
         ...(kind === 'started' ? { executionID: executionID || createID() } : {}),
       };
       journal.enqueue(operation);
