@@ -163,6 +163,36 @@ export function createLocalRepositoryV2({ remote, store, namespace, id = () => c
       return;
     }
   }
+  async function forcePull(date) {
+    if (syncing) {
+      try { await syncing; } catch { /* a failed regular sync must not block an explicit replacement */ }
+      return forcePull(date);
+    }
+    const work = async () => {
+      const remoteSnapshot = await fetchGroup(date);
+      const key = keyFor(date);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const current = await store.get(key);
+        const revision = id();
+        const replacement = {
+          revision,
+          contentRevision: revision,
+          base: structuredClone(remoteSnapshot.files),
+          files: structuredClone(remoteSnapshot.files),
+          verifiedAt: Date.now(),
+        };
+        if (await store.compareAndSet(key, current?.revision ?? null, replacement)) {
+          return { headSHA: revision, files: structuredClone(remoteSnapshot.files), verifiedAt: replacement.verifiedAt };
+        }
+      }
+      throw conflict('別の画面で端末データが更新されました。強制Pullをもう一度実行してください。');
+    };
+    syncing = (globalThis.navigator?.locks
+      ? navigator.locks.request(`taskliner-sync:${namespace}`, work)
+      : work()).finally(() => { syncing = undefined; });
+    return syncing;
+  }
+
   async function sync(date, upload = true) {
     if (syncing) { await syncing; return sync(date, upload); }
     const work = async () => {
@@ -190,6 +220,7 @@ export function createLocalRepositoryV2({ remote, store, namespace, id = () => c
       throw conflict('別の画面で更新されました。読み直して再操作してください。');
     },
     sync,
+    forcePull,
     async status(date) {
       const records = await store.list(prefix), record = records.find(([key]) => key === keyFor(date))?.[1];
       return { count: records.filter(([, value]) => pending(value)).length, verifiedAt: record?.verifiedAt || null };
