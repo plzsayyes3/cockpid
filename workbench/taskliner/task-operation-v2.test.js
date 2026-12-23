@@ -122,3 +122,17 @@ test('pause and resume preserve one execution ID; retrying an older event after 
   await assert.rejects(executeTaskOperationV2(pause), /different execution event/i);
   assert.equal(repository.commits, 3);
 });
+
+for (const [minutes, expected] of [[12,13],[25,0],[30,0]]) {
+  test('interruption atomically duplicates remaining estimate: '+minutes, async () => {
+    const repository = memoryRepository();
+    await executeTaskOperationV2({repository,dateKey:date,taskID,kind:'started',occurredAt:'2026-12-19T09:00:00+09:00',operationID:'16ce4ad4-da14-4c17-91dc-4eb990de8af1',eventID:'4807baa6-2ea2-4f95-b642-fd2aa00e59ed',executionID});
+    const duplicateTaskID='0bf182b8-0955-48c7-89dc-2e813c77287b';
+    const args={repository,dateKey:date,taskID,kind:'completed',occurredAt:new Date(Date.parse('2026-12-19T09:00:00+09:00')+minutes*60000).toISOString(),operationID:'80a39dd0-e47f-42ed-9987-8622b2064114',eventID:'c0880805-4b5a-4211-9324-44c87a2a2c88',duplicateTaskID};
+    const result=await executeTaskOperationV2(args);
+    const copy=result.daily.tasks.find(t=>t.taskID===duplicateTaskID);
+    assert.equal(copy.status,'todo');assert.equal(copy.estimateMinutes,expected);assert.equal(copy.title,'作業');assert.equal(copy.activeExecutionID,undefined);assert.equal(copy.startedAt,undefined);
+    assert.equal(result.daily.tasks[0].status,'completed');assert.equal(result.executionLog.events.length,2);assert.equal(repository.commits,2);
+    assert.equal((await executeTaskOperationV2(args)).alreadyApplied,true);assert.equal(repository.commits,2);
+  });
+}
