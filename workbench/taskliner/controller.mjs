@@ -300,7 +300,21 @@ function createInstance(ownerDocument){
     try{const date=v2Date(),repository=v2Repository();v2Session=createDailySessionV2({repository,storage,now:()=>new Date()});let settingsFile=await repository.readSettings();if(!settingsFile.text)throw new Error('共有時間帯設定がありません。先にGitHubからPullしてください。');let decoded=decodeSettingsV2(settingsFile.text),migration=migrateTimeSectionsSettingsV2(decoded);
       if(migration.changed){try{await repository.commitV2Changes({expectedHead:settingsFile.headSHA,files:{[settingsFile.path]:encodeSettingsV2(migration.settings)}})}catch(error){settingsFile=await repository.readSettings();decoded=settingsFile.text?decodeSettingsV2(settingsFile.text):null;if(decoded?.timeSectionsVersion!==1)throw error}}
       settingsFile=await repository.readSettings();v2Settings=decodeSettingsV2(settingsFile.text);
-      let result=await v2Session.load(date);if(date!==v2Date())throw new Error('日付が変わったため表示を更新しませんでした。');
+      let result=await v2Session.load(date);
+      if(!v2InitialPull&&date===globalThis.TaskLinerDate.operationalDayKey(new Date(),4)){
+        const previous=new Date(date+'T00:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);
+        const previousDate=previous.toISOString().slice(0,10);
+        const prior=await v2Session.load(previousDate);
+        if(date===v2Date()&&prior.daily?.tasks.some(task=>task.status==='running')){
+          lastOperationalDate=previousDate;
+          app.navigate(previousDate);
+          result=prior;
+          await updateV2Status();$('tlV2MovePast').checked=v2Settings.movePastTasksToCurrentSection;renderV2(result);
+          return;
+        }
+        result=await v2Session.load(date);
+      }
+      if(date!==v2Date())throw new Error('日付が変わったため表示を更新しませんでした。');
       const now=new Date(),today=globalThis.TaskLinerDate.operationalDayKey(now,4);
       if(result.status==='ready'&&date===today){await v2Session.applyTimeSections(date,{sections:v2Settings.sections,now,movePastTasks:v2Settings.movePastTasksToCurrentSection,isCurrentOperationalDay:true});result=v2Session.current()}
       await updateV2Status();$('tlV2MovePast').checked=v2Settings.movePastTasksToCurrentSection;renderV2(result);
