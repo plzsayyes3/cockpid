@@ -38,16 +38,16 @@ function createPlanner(ownerDocument){
     }
   }
   function switchIndex(id){
-    if(!spQuery.matches)return;
+    
     const next=layout.page(id).id;
     if(composing||daily.isComposing()){pendingIndex=next;(root.activeElement?.shadowRoot?.activeElement||root.activeElement)?.blur();return}
-    indexTab=next;try{localStorage.setItem('cockpid.planner.sp-page.v1',next)}catch{}draw();
+    indexTab=next;if(!spQuery.matches){const page=layout.page(next);if(page.side==='tasks'){focus='tasks'}else{focus='memo';if(page.side==='memo')desktopMemoMode=next}}try{localStorage.setItem('cockpid.planner.sp-page.v1',next)}catch{}draw();
   }
   function ensureTaskliner(){if(taskliner?.element.parentNode!==$('tasks'))taskliner=mountTaskliner($('tasks'),{mode:'planner'})}
   function drawIndex(){
     const page=layout.page(indexTab);
     book.dataset.mode='index';book.dataset.focus=page.side;book.style.gridTemplateColumns='minmax(0,1fr) 56px';
-    daily.setIndexed(true);rail.hidden=false;
+    daily.setIndexed(true);rail.hidden=false;rail.style.gridArea='';
     showIndexPage(page);
     if(visible&&page.side==='tasks')ensureTaskliner();
     for(const panel of panels){
@@ -64,22 +64,26 @@ function createPlanner(ownerDocument){
       drawIndex();return;
     }
     if(indexed){indexed=false;daily.setIndexed(false);if(daily.getMode()!==desktopMemoMode)daily.setMode(desktopMemoMode)}
-    rail.hidden=true;
-    for(const panel of panels)panel.hidden=false;
-    for(const panel of extraPanels.values()){panel.hidden=true;panel.inert=true}
+    rail.hidden=false;
+    const page=layout.page(indexTab), external=page.src?extraPanels.get(page.id):null;
+    if(page.side==='memo')showIndexPage(page);
+    if(external)showIndexPage(page);
+    for(const panel of panels)panel.hidden=!!external&&panel.dataset.side==='memo';
+    for(const panel of extraPanels.values()){panel.hidden=panel!==external;panel.inert=panel!==external}
+    for(const button of rail.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.page===page.id));
 
     if(visible)ensureTaskliner();
     const width=element.getBoundingClientRect().width;
     const state=globalThis.DuoPlannerLayout.layout(width,focus);
-    taskliner?.setVisible(visible&&state.collapsed!=='tasks');daily.setVisible(visible&&state.collapsed!=='memo');
-    book.dataset.mode=state.mode;book.dataset.focus=focus;book.style.gridTemplateColumns=state.columns;
+    taskliner?.setVisible(visible&&state.collapsed!=='tasks');daily.setVisible(visible&&!external&&state.collapsed!=='memo');
+    book.dataset.mode=state.mode;book.dataset.focus=focus;book.style.gridTemplateColumns=state.columns+' 56px';rail.style.gridArea='1/3/2/4';if(external){external.style.gridArea='1/2/2/3';external.style.visibility=state.collapsed==='memo'?'hidden':'';}
     for(const panel of panels){
       const side=panel.dataset.side,collapsed=state.collapsed===side,content=panel.querySelector('.page-content'),band=panel.querySelector('.page-band');
       panel.classList.toggle('collapsed',collapsed);content.inert=collapsed;content.setAttribute('aria-hidden',String(collapsed));band.hidden=!collapsed;band.setAttribute('aria-expanded',String(!collapsed));
     }
   }
   function setFocus(side){
-    focus=side==='memo'?'memo':'tasks';try{localStorage.setItem('cockpid.planner.focus.v1',focus)}catch{}draw();
+    focus=side==='memo'?'memo':'tasks';if(focus==='tasks'&&layout.page(indexTab).src)indexTab='tasks';try{localStorage.setItem('cockpid.planner.focus.v1',focus)}catch{}draw();
   }
   function switchPage(side){
     if(composing||daily.isComposing()){
