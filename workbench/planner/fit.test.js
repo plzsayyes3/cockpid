@@ -130,7 +130,7 @@ test('compact planner rails use 40px visual columns with 44px inward hit targets
  assert.match(rail,/\.notebook\{grid-template-columns:minmax\(0,1fr\) 40px\}/);
  assert.match(rail,/\.notebook nav\{[\s\S]*?width:44px;margin-left:-4px/);
  assert.match(rail,/\.notebook nav \.rail-actions button\{width:44px;min-width:44px\}/);
- assert.match(controller,/planner\.css\?v=20261221-book-index2/);
+ assert.match(controller,/planner\.css\?v=20261223-shared-index/);
  assert.match(controller,/layout\.js\?v=20261221-book-index2/);
 });
 
