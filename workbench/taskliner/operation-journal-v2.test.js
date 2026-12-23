@@ -59,3 +59,11 @@ test('successful replay acknowledges only the committed operation and keeps new 
   assert.equal(journal.list().length, 1);
   assert.notEqual(journal.list()[0].operationID, first.operationID);
 });
+
+test('interruption after midnight remains on the original operational day until 04:00 JST', () => {
+ const storage=memoryStorage(),journal=createOperationJournalV2({storage});
+ const finish=op({kind:'completed',occurredAt:'2026-12-20T03:59:00+09:00',duplicateTaskID:'0bf182b8-0955-48c7-89dc-2e813c77287b'});delete finish.executionID;
+ assert.equal(journal.enqueue(finish),true);
+ assert.deepEqual(createOperationJournalV2({storage}).list(),[finish]);
+ assert.throws(()=>journal.enqueue({...finish,occurredAt:'2026-12-20T04:00:00+09:00'}),/operational date/i);
+});
