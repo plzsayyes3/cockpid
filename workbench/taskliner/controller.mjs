@@ -17,9 +17,9 @@ import {createTaskApp} from './app.mjs?v=20261220-parity';
 import {createTemplateStore} from './template-store.mjs?v=20261221-taskliner-v2-phase1';
 import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-phase1';
 import appMarkup from './app-markup.mjs?v=20261220-parity';
-import viewMarkup from './view-markup.mjs?v=20261221-taskliner-v2-phase1';
+import viewMarkup from './view-markup.mjs?v=20261223-row-spacing30';
 import {createDailyRepositoryV2} from './daily-repository-v2.js';
-import {createDailySessionV2} from './daily-session-v2.js?v=20261221-morning1';
+import {createDailySessionV2} from './daily-session-v2.js?v=20261223-pause-no-time-complete';
 import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261221-morning1';
 import {createTemplateStoreV2} from './template-store-v2.js';
 import {generateDueRepeatsV2} from './repeat-v2.js';
@@ -175,7 +175,7 @@ function createInstance(ownerDocument){
     const tasks=[...result.daily.tasks].sort((a,b)=>a.orderKey.localeCompare(b.orderKey)),running=tasks.find(task=>task.status==='running');
     const dateValue=new Date(result.dateKey+'T12:00:00+09:00');v2Panel.querySelector('#tlV2Date').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Tokyo'}).format(dateValue);const completedCount=tasks.filter(task=>task.status==='completed').length;v2Panel.querySelector('#tlV2Summary').textContent=completedCount+'/'+tasks.length+' 完了';
     current.hidden=!running;
-    if(running){current.replaceChildren();const minimal=body.dataset.design==='minimal',title=ownerDocument.createElement('strong');title.className='tl-v2-current-title';title.textContent=running.title;const startAt=executionStartAtV2(running,result.executionLog),estimatedEnd=estimatedCompletionAtV2(running,result.executionLog),details=ownerDocument.createElement('span');details.className='tl-v2-current-details';const startedLabel=startAt===null?'':'開始 '+new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}).format(new Date(startAt));details.textContent=minimal?[startedLabel,'見積もり '+running.estimateMinutes+'分',estimatedEnd?'終了予定 '+estimatedEnd.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}):''].filter(Boolean).join(' · '):'見積もり '+running.estimateMinutes+'分'+(estimatedEnd?' · 終了予定 '+estimatedEnd.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}):'');const finishNow=ownerDocument.createElement('button');finishNow.type='button';finishNow.textContent=minimal?'終了して次へ':'今終了して次へ';finishNow.onclick=()=>finishAndStartNextV2(running,new Date());const finishEstimate=ownerDocument.createElement('button');finishEstimate.type='button';finishEstimate.textContent='見積もり通り終了して次へ';finishEstimate.disabled=!estimatedEnd;finishEstimate.onclick=()=>finishAndStartNextV2(running,estimatedEnd);const specifyEnd=ownerDocument.createElement('button');specifyEnd.type='button';specifyEnd.textContent='…';specifyEnd.title='終了時刻を指定';specifyEnd.setAttribute('aria-label','終了時刻を指定');specifyEnd.dataset.v2CustomTime='true';specifyEnd.onclick=()=>openV2SpecifiedEndTime(running);if(minimal){const elapsed=ownerDocument.createElement('strong');elapsed.className='tl-v2-elapsed';elapsed.dataset.startAt=startAt===null?'':String(startAt);current.append(title,elapsed,details,finishNow,finishEstimate,specifyEnd);updateV2Elapsed()}else current.append(title,details,finishNow,finishEstimate,specifyEnd)}
+    if(running){current.replaceChildren();const minimal=body.dataset.design==='minimal',title=ownerDocument.createElement('strong');title.className='tl-v2-current-title';title.textContent=running.title;const startAt=executionStartAtV2(running,result.executionLog),estimatedEnd=estimatedCompletionAtV2(running,result.executionLog),details=ownerDocument.createElement('span');details.className='tl-v2-current-details';const startedLabel=startAt===null?'':'開始 '+new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}).format(new Date(startAt));details.textContent=minimal?[startedLabel,'見積もり '+running.estimateMinutes+'分',estimatedEnd?'終了予定 '+estimatedEnd.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}):''].filter(Boolean).join(' · '):'見積もり '+running.estimateMinutes+'分'+(estimatedEnd?' · 終了予定 '+estimatedEnd.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}):'');const finishNow=ownerDocument.createElement('button');finishNow.type='button';finishNow.textContent=minimal?'終了して次へ':'今終了して次へ';finishNow.onclick=()=>finishAndStartNextV2(running,new Date());const finishEstimate=ownerDocument.createElement('button');finishEstimate.type='button';finishEstimate.textContent='見積もり通り終了して次へ';finishEstimate.disabled=!estimatedEnd;finishEstimate.onclick=()=>finishAndStartNextV2(running,estimatedEnd);const more=ownerDocument.createElement('details');more.className='tl-v2-current-more';const moreSummary=ownerDocument.createElement('summary');moreSummary.textContent='…';moreSummary.title='実行中タスクの操作';moreSummary.setAttribute('aria-label','実行中タスクの操作');const moreActions=ownerDocument.createElement('div');moreActions.className='tl-v2-current-more-actions';const specifyEnd=ownerDocument.createElement('button');specifyEnd.type='button';specifyEnd.textContent='終了時刻を指定';specifyEnd.onclick=()=>{more.open=false;openV2SpecifiedEndTime(running)};const pauseNow=ownerDocument.createElement('button');pauseNow.type='button';pauseNow.textContent='現在時刻で中断';pauseNow.onclick=()=>{more.open=false;performV2(running,'paused',new Date())};moreActions.append(specifyEnd,pauseNow);more.append(moreSummary,moreActions);if(minimal){const elapsed=ownerDocument.createElement('strong');elapsed.className='tl-v2-elapsed';elapsed.dataset.startAt=startAt===null?'':String(startAt);current.append(title,elapsed,details,finishNow,finishEstimate,more);updateV2Elapsed()}else current.append(title,details,finishNow,finishEstimate,more)}
     v2Message(`${result.dateKey} · JSON V2`);
     const hideCompleted=v2Panel.querySelector('#tlV2HideCompleted').checked;
     tasks.forEach((task,index)=>{
@@ -203,13 +203,14 @@ function createInstance(ownerDocument){
       const down=ownerDocument.createElement('button');down.type='button';down.textContent='↓';down.setAttribute('aria-label','下へ');down.disabled=index===tasks.length-1||task.status==='running';down.onclick=()=>reorderV2(tasks,index,index+1,result.dateKey);
       const remove=ownerDocument.createElement('button');remove.type='button';remove.textContent='削除';remove.disabled=task.status==='running';remove.onclick=()=>v2Action(async()=>{if(!window.confirm(`「${task.title}」を削除しますか？`))return;await v2Session.remove(result.dateKey,task.taskID);await refreshV2()});
       const repeat=ownerDocument.createElement('button');repeat.type='button';repeat.textContent='Repeat作成';repeat.onclick=()=>createRepeatFromTaskV2(task);
+      const completeWithoutTime=ownerDocument.createElement('button');completeWithoutTime.type='button';completeWithoutTime.textContent='時間を記録せずに完了';completeWithoutTime.disabled=task.status==='deferred'&&Boolean(task.activeExecutionID);completeWithoutTime.onclick=()=>performV2(task,'completed_without_time');
       if(task.link?.url){const link=ownerDocument.createElement('a');link.href=task.link.url;link.textContent=task.link.label||'リンク';link.target='_blank';link.rel='noopener noreferrer';link.className='tl-v2-link';actions.append(link)}
       const orderControls=ownerDocument.createElement('div');orderControls.className='tl-v2-order-actions';orderControls.append(up,down);
       const editFields=ownerDocument.createElement('div');editFields.className='tl-v2-edit-fields';editFields.append(editor,estimate,plannedTime,linkInput,save);
       const taskActions=ownerDocument.createElement('div');taskActions.className='tl-v2-more-actions';
       const previousEnd=(result.executionLog?.events||[]).filter(event=>['ended','interrupted'].includes(event.kind)&&Number.isFinite(Date.parse(event.occurredAt))).sort((left,right)=>Date.parse(left.occurredAt)-Date.parse(right.occurredAt)).at(-1)?.occurredAt||'',previousEndMs=Date.parse(previousEnd),runningStart=running?executionStartAtV2(running,result.executionLog):null,previousWouldPrecedeRunning=Boolean(running)&&(runningStart===null||!Number.isFinite(previousEndMs)||previousEndMs<=runningStart);
       const previousStart=ownerDocument.createElement('button');previousStart.type='button';previousStart.textContent='前回から開始';previousStart.title=!previousEnd?'直近の終了時刻がありません':previousWouldPrecedeRunning?'前回時刻が実行中タスクの開始時刻より前です':running?'実行中タスクを前回時刻に終了して開始':'直近の終了時刻から開始';previousStart.disabled=!previousEnd||previousWouldPrecedeRunning;previousStart.onclick=()=>startFromPreviousV2(task,previousEnd,running);
-      taskActions.append(orderControls,previousStart,remove,repeat);
+      taskActions.append(orderControls,previousStart,...(task.status==='completed'?[]:[completeWithoutTime]),remove,repeat);
       actions.append(editFields,taskActions);main.append(name,estimateLabel);main.append(task.status==='completed'?statusMark:start,handle);row.append(main,actions);list.append(row);
     });
   }
@@ -526,7 +527,7 @@ function createInstance(ownerDocument){
   for(const [name,key,css] of [['Font','taskliner_today_font_scale_v1','--tl-font'],['Button','taskliner_today_button_scale_v1','--tl-button'],['Header','taskliner_today_menu_scale_v1','--tl-header'],['Line','taskliner_today_line_scale_v1','--tl-row-space']]){
     const input=$('tl'+name),output=$('tl'+name+'Value'),stored=Number(storage.getItem(key));
     input.value=stored>=Number(input.min)&&stored<=Number(input.max)?stored:100;
-    const apply=()=>{const scale=Number(input.value)/100;body.style.setProperty(css,name==='Line'?String(10*scale)+'px':scale);output.textContent=input.value+'%';storage.setItem(key,input.value);app.refresh()};input.oninput=apply;apply();
+    const apply=()=>{const scale=Number(input.value)/100;body.style.setProperty(css,name==='Line'?String(10*scale)+'px':scale);output.textContent=input.value+'%';storage.setItem(key,input.value)};input.oninput=apply;apply();
   }
   // Appearance only: keep the mounted task app and its data session intact.
   const designLabel=ownerDocument.createElement('label');
@@ -568,8 +569,22 @@ function createInstance(ownerDocument){
     [data-design="minimal"] .tl-v2-header-actions button:hover{background:#f0f2ef}
     [data-design="minimal"] .tl-v2-header-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     [data-design="minimal"][data-data-mode="v2"] .tl-tools #tlPull,[data-design="minimal"][data-data-mode="v2"] .tl-tools #tlSave{display:none!important}
-    [data-design="minimal"] .tl-v2-row-main{min-height:calc(38px + var(--tl-row-space,10px) + var(--tl-row-space,10px))!important}
-    .tl-body .task{padding-top:var(--tl-row-space,10px)!important;padding-bottom:var(--tl-row-space,12px)!important}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-row-main{min-height:calc(38px + var(--tl-row-space,10px) + var(--tl-row-space,10px))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-title{font-size:calc(15px * var(--tl-font,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-estimate,.tl-body[data-data-mode="v2"] .tl-v2-planned-time,.tl-body[data-data-mode="v2"] .tl-v2-current-details{font-size:calc(12px * var(--tl-font,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-current-title{font-size:calc(20px * var(--tl-font,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-date{font-size:calc(18px * var(--tl-header,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-summary{font-size:calc(12px * var(--tl-header,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-header-actions button{width:calc(32px * var(--tl-header,1));height:calc(32px * var(--tl-header,1))}
+    .tl-body[data-data-mode="v2"] .tl-v2-header-actions svg{width:calc(17px * var(--tl-header,1));height:calc(17px * var(--tl-header,1))}
+    .tl-body[data-data-mode="v2"] .tl-v2-list-tools{font-size:calc(12px * var(--tl-header,1))}
+    .tl-body[data-data-mode="v2"] .tl-v2-row-main{min-height:calc(38px + var(--tl-row-space,10px) + var(--tl-row-space,10px))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-task button{font-size:calc(12px * var(--tl-button,1))!important}.tl-body[data-data-mode="v2"] .tl-v2-current button{font-size:calc(14px * var(--tl-button,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-current-more{position:relative;grid-area:more;justify-self:end;align-self:center}
+    .tl-body[data-data-mode="v2"] .tl-v2-current-more>summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:40px;height:40px;border:1px solid #d9dfdc;border-radius:10px;background:#fff;color:#4c665e}
+    .tl-body[data-data-mode="v2"] .tl-v2-current-more>summary::-webkit-details-marker{display:none}
+    .tl-body[data-data-mode="v2"] .tl-v2-current-more-actions{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;min-width:168px;padding:6px;background:#fff;border:1px solid #d9dfdc;border-radius:10px;box-shadow:0 8px 24px #18251f1c}
+    .tl-body[data-data-mode="v2"] .tl-v2-current-more-actions button{font-size:13px!important;text-align:left;white-space:nowrap}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
     [data-design="minimal"] .tl-v2-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 18px}
     [data-design="minimal"] .tl-v2-date{font-size:18px;font-weight:650;letter-spacing:-.02em;color:#202522}
     [data-design="minimal"] .tl-v2-summary{font-size:12px;color:#68716c;font-variant-numeric:tabular-nums}

@@ -1,5 +1,5 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const KINDS = new Set(['started', 'paused', 'resumed', 'completed', 'cancelled']);
+const KINDS = new Set(['started', 'paused', 'resumed', 'completed', 'completed_without_time', 'cancelled']);
 const STATUSES = new Set(['confirmed', 'unassigned']);
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
@@ -60,8 +60,13 @@ function validate(document, expectedDate, { allowDuplicateOperationIDs = false }
     if (jstOperationalDate(occurredAt) !== document.operationalDate) fail(`${label}.occurredAt is outside the 04:00 JST operational date`);
     if (typeof event.taskTitleSnapshot !== 'string') fail(`${label}.taskTitleSnapshot must be a string`);
     if (event.assignmentStatus === 'confirmed') {
-      for (const key of ['taskID', 'executionID', 'sectionIDSnapshot']) {
+      for (const key of ['taskID', 'sectionIDSnapshot']) {
         if (typeof event[key] !== 'string' || !UUID.test(event[key])) fail(`${label}.${key} must be a UUID for confirmed events`);
+      }
+      if (event.kind === 'completed_without_time') {
+        if (has(event, 'executionID')) fail(`${label}.completed_without_time must not contain executionID`);
+      } else if (typeof event.executionID !== 'string' || !UUID.test(event.executionID)) {
+        fail(`${label}.executionID must be a UUID for confirmed events`);
       }
     } else {
       if (typeof event.legacyTaskKey !== 'string' || !event.legacyTaskKey) fail(`${label}.legacyTaskKey is required for unassigned events`);
