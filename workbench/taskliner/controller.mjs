@@ -165,7 +165,7 @@ function createInstance(ownerDocument){
       // Recover old-version operation journals into the local database first.
       if(upload&&v2Session?.pending().length){
         v2Busy=true;
-        try{await v2Session.replay(date)}finally{v2Busy=false}
+        try{loadStage('未同期記録の再適用中…');await v2Session.replay(date)}finally{v2Busy=false;v2LoadStage='';refreshStatus()}
       }
       await repository.sync(date,upload);
       if(selectedDataMode==='v2'&&date===v2Date()&&repository===v2Repository()){
@@ -328,6 +328,7 @@ function createInstance(ownerDocument){
     v2Busy=true;v2Error=null;refreshStatus();
     try{await action()}catch(error){v2Error=error;v2Message(`処理できませんでした。端末の記録は保持しています。${error.message}`)}
     finally{
+      try{
       const refreshedBySync=v2RefreshAfterAction;
       if(refreshedBySync){v2RefreshAfterAction=false;await refreshV2()}
       const after=v2Session?.current();
@@ -335,7 +336,7 @@ function createInstance(ownerDocument){
         v2Undo={before,after};
       }
       v2Panel.querySelector('#tlV2Undo').disabled=!v2Undo||after?.headSHA!==v2Undo.after.headSHA||after?.dateKey!==v2Undo.after.dateKey;
-      v2Busy=false;v2LoadStage='';refreshStatus();scheduleV2Sync();void updateV2Status().then(refreshStatus).catch(()=>{});
+      }finally{v2Busy=false;v2LoadStage='';refreshStatus();scheduleV2Sync();void updateV2Status().then(refreshStatus).catch(()=>{});}
     }
   }
   v2Panel.querySelector('#tlV2Undo').onclick=()=>v2Action(async()=>{
@@ -350,7 +351,7 @@ function createInstance(ownerDocument){
     selectedDataMode=mode==='v2'?'v2':'v1';$('tlDataMode').value=selectedDataMode;$('tlV2SectionSettings').hidden=selectedDataMode!=='v2';
     if(persist)storage.setItem('taskliner_data_mode_v1',selectedDataMode);
     const isV2=selectedDataMode==='v2';body.dataset.dataMode=selectedDataMode;root.querySelector('.tl-scroll').hidden=isV2;v2Panel.hidden=!isV2;
-    if(isV2){await refreshV2();if(v2Error||!sync.config().token)return;if(!v2InitialPull){v2InitialPull=true;const needsMorning=v2Date()===tokyoMorningDate()&&!morningPreparedV2(v2Session?.current()?.daily,v2Date());if(needsMorning)await prepareV2Morning();else void syncV2(false).catch(()=>{})}}else{scroll.scrollTop=rememberedScrollTop;app.refresh()}
+    if(isV2){await refreshV2();if(v2Error||!sync.config().token)return;if(!v2InitialPull){v2InitialPull=true;const needsMorning=v2Date()===tokyoMorningDate()&&!morningPreparedV2(v2Session?.current()?.daily,v2Date());if(needsMorning){setTimeout(()=>{void prepareV2Morning()},1000)}else void syncV2(false).catch(()=>{})}}else{scroll.scrollTop=rememberedScrollTop;app.refresh()}
   }
   $('tlDataMode').onchange=event=>applyDataMode(event.currentTarget.value);
   v2Panel.querySelector('#tlV2GenerateRepeats').onclick=()=>v2Action(async()=>{if(!v2Session?.current())throw new Error('先にJSON V2を読み込んでください。');const date=v2Date(),catalog=await createTemplateStoreV2(v2Repository()).load();if(date!==v2Date())throw new Error('日付が変わったため生成を中止しました。');const generated=generateDueRepeatsV2({dateKey:date,masters:catalog.masters,repeats:catalog.repeats,existingTasks:v2Session.current().daily.tasks,sections:v2Settings.sections,now:new Date()});if(!generated.length){v2Message('今日生成できるRepeatはありません。');return}await v2Session.addMany(date,generated);await refreshV2();v2Message(`Repeatから${generated.length}件を追加しました。`)});
