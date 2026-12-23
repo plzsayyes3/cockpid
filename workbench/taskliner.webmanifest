@@ -1,0 +1,19 @@
+{
+  "id": "./taskliner-app.html",
+  "name": "TaskLiner",
+  "short_name": "TaskLiner",
+  "description": "JSON V2で動作するTaskLiner",
+  "start_url": "./taskliner-app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f7f2",
+  "theme_color": "#f8f7f2",
+  "icons": [
+    {
+      "src": "./taskliner-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
