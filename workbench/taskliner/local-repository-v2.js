@@ -201,7 +201,15 @@ export function createLocalRepositoryV2({ remote, store, namespace, id = () => c
       const records = await store.list(prefix);
       const groups = new Set([date, ...(upload ? records.filter(([, record]) => pending(record)).map(([key]) => key.slice(prefix.length)) : [])]);
       if (!upload) { groups.add('settings'); if (records.some(([key]) => key === keyFor('templates'))) groups.add('templates'); }
-      for (const group of groups) await syncGroup(group, { upload });
+      for (const group of groups) {
+        try { await syncGroup(group, { upload }); }
+        catch (error) {
+          const detail = new Error(`同期対象: ${group} — ${error.message}`, { cause: error });
+          detail.code = error.code;
+          detail.status = error.status;
+          throw detail;
+        }
+      }
     };
     syncing = (globalThis.navigator?.locks ? navigator.locks.request(`taskliner-sync:${namespace}`, work) : work()).finally(() => { syncing = undefined; });
     return syncing;
