@@ -1,5 +1,5 @@
 import { decodeDailyV2, encodeDailyV2 } from './daily-document-v2.js';
-import { decodeExecutionLogV2, encodeExecutionLogV2 } from './execution-log-v2.js';
+import { decodeExecutionLogV2, encodeExecutionLogV2 } from './execution-log-v2.js?v=20261223-pause-no-time-complete';
 import { addTaskV2, addTasksV2, removeTaskV2, reorderTasksV2, updateTaskV2 } from './daily-mutations-v2.js';
 import { createOperationJournalV2 } from './operation-journal-v2.js';
 import { createTaskOperationCoordinatorV2 } from './task-operation-coordinator-v2.js?v=20261223-pause-no-time-complete';
