@@ -9,6 +9,8 @@ function validate(settings) {
   if (settings.schemaVersion !== 2) invalid('unsupported schema version');
   if (settings.timezone !== 'Asia/Tokyo') invalid('timezone must be Asia/Tokyo');
   if (!Number.isInteger(settings.operationalDayBoundaryMinute) || settings.operationalDayBoundaryMinute < 0 || settings.operationalDayBoundaryMinute > 1439) invalid('boundary must be an integer from 0 through 1439');
+  if (settings.movePastTasksToCurrentSection !== undefined && typeof settings.movePastTasksToCurrentSection !== 'boolean') invalid('movePastTasksToCurrentSection must be boolean');
+  if (settings.timeSectionsVersion !== undefined && settings.timeSectionsVersion !== 1) invalid('unsupported time sections version');
   if (!Array.isArray(settings.sections)) invalid('sections must be an array');
   const ids = new Set();
   for (const [index, section] of settings.sections.entries()) {
@@ -22,6 +24,13 @@ function validate(settings) {
     if (!Number.isInteger(section.startHour) || section.startHour < 0 || section.startHour > 23) invalid(`${label}.startHour must be between 0 and 23`);
     if (!Number.isInteger(section.endHour) || section.endHour < 0 || section.endHour > 24) invalid(`${label}.endHour must be between 0 and 24`);
     if (typeof section.enabled !== 'boolean') invalid(`${label}.enabled must be boolean`);
+  }
+  if (settings.timeSectionsVersion === 1) {
+    const ordered = [...settings.sections].sort((a, b) => a.displayOrder - b.displayOrder);
+    const expected = [['4-9', 4, 9], ['9-19', 9, 19], ['19-23', 19, 23], ['23-4', 23, 4]];
+    if (ordered.length !== expected.length || ordered.some((section, index) => !section.enabled || section.name !== expected[index]?.[0] || section.displayOrder !== index || section.startHour !== expected[index]?.[1] || section.endHour !== expected[index]?.[2])) {
+      invalid('versioned time sections must be contiguous and cover all 24 hours');
+    }
   }
   return settings;
 }
@@ -39,7 +48,9 @@ export function decodeSettingsV2(text) {
   } catch (error) {
     throw new SyntaxError(`Invalid TaskLiner v2 settings JSON: ${error.message}`);
   }
-  return validate(document);
+  validate(document);
+  if (document.movePastTasksToCurrentSection === undefined) document.movePastTasksToCurrentSection = false;
+  return document;
 }
 
 export function encodeSettingsV2(settings) {

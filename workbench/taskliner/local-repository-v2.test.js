@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createLocalRepositoryV2 } from './local-repository-v2.js';
 import { createDailySessionV2 } from './daily-session-v2.js';
 import { dailyV2Paths } from './daily-repository-v2.js';
+import { encodeSettingsV2, decodeSettingsV2 } from './settings-v2.js';
+import { defaultSectionsV2, migrateTimeSectionsSettingsV2 } from './section-timing-v2.js';
 
 const date = '2026-12-21', paths = dailyV2Paths(date);
 const sectionID = '2a83dd00-40d6-45e5-99d3-0ded2e221673';
@@ -58,6 +60,22 @@ test('undo refuses a stale snapshot after another task edit',async()=>{
   await session.update(date,second,{title:'later change'});
   await assert.rejects(session.undo(date,before,after),/元に戻せません/);
   assert.equal(session.current().daily.tasks[1].title,'later change');
+});
+
+test('time section settings migration never overwrites a simultaneous remote settings change',async()=>{
+  const settingsPath=paths.settings,settingsBase={schemaVersion:2,timezone:'Asia/Tokyo',operationalDayBoundaryMinute:240,sections:[{sectionID:'1af913a6-ff9e-41f4-a7a6-cbdbab934bb5',name:'7-9',displayOrder:0,startHour:7,endHour:9,enabled:true}],extensions:{keep:true}};
+  let head='settings-1',remoteText=encodeSettingsV2(settingsBase);
+  const remote={readSettings:async()=>({path:settingsPath,text:remoteText,headSHA:head}),readFiles:async()=>({headSHA:head,files:{}}),commitV2Changes:async({expectedHead,files})=>{if(expectedHead!==head)throw Object.assign(new Error('conflict'),{code:'TASKLINER_V2_CONFLICT'});if(files[settingsPath])remoteText=files[settingsPath];head='settings-'+Math.random();return{commitSHA:head}}};
+  const store=localStore(),repository=createLocalRepositoryV2({remote,store,namespace:'settings-scope'});
+  const loaded=await repository.readSettings(),legacy=decodeSettingsV2(loaded.text),migration=migrateTimeSectionsSettingsV2(legacy);
+  assert.equal(migration.changed,true);
+  await repository.commitV2Changes({expectedHead:loaded.headSHA,files:{[settingsPath]:encodeSettingsV2(migration.settings)}});
+  remoteText=encodeSettingsV2({...settingsBase,extensions:{keep:true,remoteChanged:true}});head='settings-concurrent';
+  await assert.rejects(repository.sync(date,true),/両側で変更/);
+  const local=decodeSettingsV2((await repository.readSettings()).text);
+  assert.deepEqual(local.sections,defaultSectionsV2());
+  assert.deepEqual(local.extensions,{keep:true});
+  assert.equal((await repository.status(date)).count,1);
 });
 
 test('morning prepares and syncs a missing day with no existing GitHub daily file',async()=>{

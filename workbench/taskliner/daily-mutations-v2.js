@@ -53,11 +53,15 @@ export function addTasksV2(document, tasks) {
 }
 
 export function updateTaskV2(document, taskID, changes = {}) {
-  const editable = new Set(['title', 'estimateMinutes', 'plannedTime', 'link']);
+  const editable = new Set(['title', 'estimateMinutes', 'plannedTime', 'link', 'sectionID']);
   if (Object.keys(changes).some(key => !editable.has(key))) throw new TypeError('Only editable task fields may be changed');
   const next = copyValidated(document);
   const task = next.tasks[findTask(next, taskID)];
   if ('title' in changes) task.title = String(changes.title).trim();
+  if ('sectionID' in changes) {
+    if (!UUID.test(String(changes.sectionID || ''))) throw new TypeError('sectionID must be a UUID');
+    task.sectionID = changes.sectionID;
+  }
   if ('estimateMinutes' in changes) task.estimateMinutes = Math.max(0, Math.round(Number(changes.estimateMinutes) || 0));
   if ('plannedTime' in changes) {
     if (changes.plannedTime == null || changes.plannedTime === '') delete task.plannedTime;

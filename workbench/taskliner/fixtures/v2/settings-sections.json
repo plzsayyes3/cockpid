@@ -2,23 +2,13 @@
   "schemaVersion": 2,
   "timezone": "Asia/Tokyo",
   "operationalDayBoundaryMinute": 240,
+  "timeSectionsVersion": 1,
+  "movePastTasksToCurrentSection": false,
   "sections": [
-    {
-      "sectionID": "1af913a6-ff9e-41f4-a7a6-cbdbab934bb5",
-      "name": "7-9",
-      "displayOrder": 0,
-      "startHour": 7,
-      "endHour": 9,
-      "enabled": true
-    },
-    {
-      "sectionID": "cc60b332-6f32-4562-8681-402a7d3b7af6",
-      "name": "21-4",
-      "displayOrder": 1,
-      "startHour": 21,
-      "endHour": 4,
-      "enabled": true
-    }
+    { "sectionID": "04000000-0000-4000-8000-000000000004", "name": "4-9", "displayOrder": 0, "startHour": 4, "endHour": 9, "enabled": true },
+    { "sectionID": "09000000-0000-4000-8000-000000000009", "name": "9-19", "displayOrder": 1, "startHour": 9, "endHour": 19, "enabled": true },
+    { "sectionID": "19000000-0000-4000-8000-000000000019", "name": "19-23", "displayOrder": 2, "startHour": 19, "endHour": 23, "enabled": true },
+    { "sectionID": "23000000-0000-4000-8000-000000000023", "name": "23-4", "displayOrder": 3, "startHour": 23, "endHour": 4, "enabled": true }
   ],
   "extensions": { "settingsRevision": 4 }
 }

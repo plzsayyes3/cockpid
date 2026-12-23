@@ -36,3 +36,28 @@ test('settings v2 codec rejects duplicate section IDs and invalid section ranges
   invalidRange.sections[0].startHour = 24;
   assert.throws(() => decodeSettingsV2(JSON.stringify(invalidRange)), /startHour/i);
 });
+
+test('settings v2 codec defaults overdue movement off and validates its type', () => {
+  const settings = decodeSettingsV2(JSON.stringify(fixture));
+  assert.equal(settings.movePastTasksToCurrentSection, false);
+  const enabled = { ...settings, movePastTasksToCurrentSection: true };
+  assert.equal(decodeSettingsV2(encodeSettingsV2(enabled)).movePastTasksToCurrentSection, true);
+  assert.throws(() => decodeSettingsV2(JSON.stringify({ ...settings, movePastTasksToCurrentSection: 'yes' })), /movePastTasksToCurrentSection.*boolean/i);
+});
+
+test('versioned time sections must be four contiguous windows covering the full day', () => {
+  const settings = {
+    ...fixture,
+    timeSectionsVersion: 1,
+    sections: [
+      { sectionID: '04000000-0000-4000-8000-000000000004', name: '4-9', displayOrder: 0, startHour: 4, endHour: 9, enabled: true },
+      { sectionID: '09000000-0000-4000-8000-000000000009', name: '9-19', displayOrder: 1, startHour: 9, endHour: 19, enabled: true },
+      { sectionID: '19000000-0000-4000-8000-000000000019', name: '19-23', displayOrder: 2, startHour: 19, endHour: 23, enabled: true },
+      { sectionID: '23000000-0000-4000-8000-000000000023', name: '23-4', displayOrder: 3, startHour: 23, endHour: 4, enabled: true },
+    ],
+  };
+  assert.doesNotThrow(() => decodeSettingsV2(JSON.stringify(settings)));
+  const gap = structuredClone(settings);
+  gap.sections[1].startHour = 10;
+  assert.throws(() => decodeSettingsV2(JSON.stringify(gap)), /cover.*24 hours|contiguous/i);
+});

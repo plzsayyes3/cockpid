@@ -1,6 +1,7 @@
 import { generateDueRepeatsV2 } from './repeat-v2.js';
 import { addTasksV2 } from './daily-mutations-v2.js';
 import { encodeDailyV2 } from './daily-document-v2.js';
+import { assignTaskSectionV2 } from './section-timing-v2.js?v=20261223-time-sections';
 
 export function tokyoMorningDate(now = new Date()) {
   if (!Number.isFinite(now.valueOf())) throw new TypeError('Invalid current time');
@@ -23,19 +24,16 @@ export function morningPreparedV2(daily, dateKey) {
   return daily?.extensions?.[marker]?.dateKey === dateKey;
 }
 
-export async function prepareMorningV2({ daily, dateKey, masters, repeats, appointments, sections }) {
+export async function prepareMorningV2({ daily, dateKey, masters, repeats, appointments, sections, now = new Date() }) {
   if (morningPreparedV2(daily,dateKey)) return { daily, added:0, alreadyPrepared:true };
   if (!Array.isArray(appointments) || !Array.isArray(sections)) throw new Error('手帳・時間帯の読み込みが必要です。');
   const original = daily || {schemaVersion:2,operationalDate:dateKey,tasks:[]};
   if (original.operationalDate !== dateKey) throw new Error('日付が一致しません。');
   const active = sections.filter(x=>x.enabled);
-  const sectionFor = item => active.find(s=>s.name===item.section)?.sectionID
-    || active.find(s=>s.name==='未分類')?.sectionID
-    || active.find(s=>s.startHour<=Number(item.planned_at?.slice(0,2))&&s.endHour>Number(item.planned_at?.slice(0,2)))?.sectionID;
   const existingIDs = new Set(original.tasks.map(t=>t.taskID));
   const existingKeys = new Set(original.tasks.map(t=>key(t.title,t.plannedTime)));
   const repeatIDs = new Set(original.tasks.map(t=>t.repeatID).filter(Boolean));
-  const candidates = generateDueRepeatsV2({dateKey,masters,repeats,existingTasks:original.tasks});
+  const candidates = generateDueRepeatsV2({dateKey,masters,repeats,existingTasks:original.tasks,sections,now});
   const additions=[];
   for (const item of candidates) {
     item.taskID=await stableID('repeat-instance\0'+dateKey+'\0'+item.repeatID);
@@ -46,7 +44,7 @@ export async function prepareMorningV2({ daily, dateKey, masters, repeats, appoi
   for (const item of appointments) {
     const identity=key(item.title,item.planned_at);
     if (existingKeys.has(identity)||item.completed) continue;
-    const sectionID=sectionFor(item);
+    const sectionID=assignTaskSectionV2({plannedTime:item.planned_at},active,now,{initialMigration:true}).sectionID;
     if (!sectionID) throw new Error('手帳予定の時間帯を特定できません。');
     const taskID=await stableID('techo-instance\0'+dateKey+'\0'+identity);
     if (existingIDs.has(taskID)) continue;
