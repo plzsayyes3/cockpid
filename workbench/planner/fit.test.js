@@ -74,16 +74,16 @@ test('DUO calibration assets are independently versioned through the import chai
  const route=read('../app-routing.js'),controller=read('controller.mjs'),notebook=read('notebook.mjs'),index=read('../index.html');
  const version='20261221-book-index2';
  const repeatVersion='20261221-taskliner-v2-phase1';
- const plannerVersion='20261223-native-running-card';
+ const plannerVersion='20261223-force-pull';
  const taskController=read('../taskliner/controller.mjs');
- assert.ok(taskController.includes('view-markup.mjs?v=20261223-row-spacing30'));
+ assert.ok(taskController.includes('view-markup.mjs?v=20261223-force-pull'));
  assert.ok(taskController.includes('daily-repository.js?v=20261221-sha-guard'));
  for (const asset of ['repeat-creator.mjs','template-store.mjs']) {
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
  }
   assert.ok(route.includes("planner/controller.mjs?v="+plannerVersion));
- assert.ok(route.includes("taskliner/controller.mjs?v=20261223-native-running-card"));
- assert.ok(controller.includes("taskliner/controller.mjs?v=20261223-native-running-card"));
+ assert.ok(route.includes("taskliner/controller.mjs?v=20261223-force-pull"));
+ assert.ok(controller.includes("taskliner/controller.mjs?v=20261223-force-pull"));
  assert.ok(controller.includes("notebook.mjs?v="+version));
  assert.ok(notebook.includes("notebook.css?v="+version));
  assert.ok(index.includes("planner-shell.css?v=20261114-tapfix"));
