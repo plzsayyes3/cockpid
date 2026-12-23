@@ -93,6 +93,7 @@ export function createDailySessionV2({ repository, storage = globalThis.localSto
     },
     async applyTimeSections(dateKey, options) {
       const current = requireDay(dateKey);
+      if (!options.isCurrentOperationalDay) return structuredClone(current);
       const marker = current.daily.extensions?.timeSectionsAssignedV1 === true;
       const result = applyTimeSectionsToDailyV2(current.daily, { ...options, initialMigration: options.initialMigration ?? !marker });
       if (!result.changed && marker) return structuredClone(current);
@@ -100,7 +101,10 @@ export function createDailySessionV2({ repository, storage = globalThis.localSto
         ...result.daily,
         extensions: { ...(result.daily.extensions || {}), timeSectionsAssignedV1: true },
       };
-      return commitDaily(daily);
+      const paths = dailyV2Paths(dateKey);
+      const saved = await repository.commitV2Changes({ expectedHead: current.headSHA, files: { [paths.daily]: encodeDailyV2(daily) } });
+      snapshot = { ...current, daily, headSHA: saved.commitSHA || current.headSHA };
+      return structuredClone(snapshot);
     },
     async perform(dateKey, taskID, kind, occurredAt) {
       const result = await operations.perform({ dateKey, taskID, kind, occurredAt });
