@@ -170,6 +170,8 @@ export function createLocalRepositoryV2({ remote, store, namespace, id = () => c
     }
     const work = async () => {
       const remoteSnapshot = await fetchGroup(date);
+      const dailyPath = dailyV2Paths(date).daily;
+      if (!remoteSnapshot.files?.[dailyPath]?.text) throw new Error('GitHubに当日日次JSONがありません。ローカルの内容は破棄せず中止しました。');
       const key = keyFor(date);
       for (let attempt = 0; attempt < 5; attempt++) {
         const current = await store.get(key);
