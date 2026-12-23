@@ -71,6 +71,7 @@ function createPlanner(ownerDocument){
     const showExternal=!!external&&state.collapsed!=='memo';
     if(page.side==='memo')showIndexPage(page);
     if(external)showIndexPage(page);
+    daily.setIndexed(true);
     for(const panel of panels)panel.hidden=showExternal&&panel.dataset.side==='memo';
     for(const panel of extraPanels.values()){panel.hidden=!showExternal||panel!==external;panel.inert=panel.hidden}
     for(const button of rail.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.page===page.id));
