@@ -1,8 +1,8 @@
 import { decodeDailyV2, encodeDailyV2 } from './daily-document-v2.js';
-import { decodeExecutionLogV2, encodeExecutionLogV2 } from './execution-log-v2.js?v=20261223-journal-no-time-complete';
+import { decodeExecutionLogV2, encodeExecutionLogV2 } from './execution-log-v2.js?v=20261223-cross-day';
 import { addTaskV2, addTasksV2, removeTaskV2, reorderTasksV2, updateTaskV2 } from './daily-mutations-v2.js?v=20261223-time-sections';
-import { createOperationJournalV2 } from './operation-journal-v2.js?v=20261223-force-pull-datefix';
-import { createTaskOperationCoordinatorV2 } from './task-operation-coordinator-v2.js?v=20261223-interrupt-copy';
+import { createOperationJournalV2 } from './operation-journal-v2.js?v=20261223-cross-day';
+import { createTaskOperationCoordinatorV2 } from './task-operation-coordinator-v2.js?v=20261223-cross-day';
 import { dailyV2Paths } from './daily-repository-v2.js';
 import { applyTimeSectionsToDailyV2 } from './section-timing-v2.js?v=20261223-time-sections';
 
