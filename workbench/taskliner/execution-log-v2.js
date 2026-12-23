@@ -57,7 +57,14 @@ function validate(document, expectedDate, { allowDuplicateOperationIDs = false }
     if (!KINDS.has(event.kind)) fail(`${label}.kind is unsupported`);
     const occurredAt = typeof event.occurredAt === 'string' ? new Date(event.occurredAt) : null;
     if (!occurredAt || !Number.isFinite(occurredAt.valueOf())) fail(`${label}.occurredAt must be a date-time`);
-    if (jstOperationalDate(occurredAt) !== document.operationalDate) fail(`${label}.occurredAt is outside the 04:00 JST operational date`);
+    if (jstOperationalDate(occurredAt) !== document.operationalDate) {
+      const start = document.events.find(item => item && item.kind === 'started' && item.assignmentStatus === 'confirmed' && item.taskID === event.taskID && item.executionID === event.executionID);
+      const validContinuation = event.assignmentStatus === 'confirmed' && ['paused','resumed','completed','cancelled'].includes(event.kind)
+        && jstOperationalDate(occurredAt) > document.operationalDate && start
+        && Number.isFinite(Date.parse(start.occurredAt)) && jstOperationalDate(new Date(start.occurredAt)) === document.operationalDate
+        && occurredAt.valueOf() >= Date.parse(start.occurredAt);
+      if (!validContinuation) fail(`${label}.occurredAt is outside the 04:00 JST operational date`);
+    }
     if (typeof event.taskTitleSnapshot !== 'string') fail(`${label}.taskTitleSnapshot must be a string`);
     if (event.assignmentStatus === 'confirmed') {
       for (const key of ['taskID', 'sectionIDSnapshot']) {
