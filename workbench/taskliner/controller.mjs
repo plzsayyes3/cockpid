@@ -763,6 +763,16 @@ function createInstance(ownerDocument){
     .tl-body[data-data-mode="v2"]:not([data-design="minimal"]) .tl-v2-current>.tl-v2-finish-now,.tl-body[data-data-mode="v2"]:not([data-design="minimal"]) .tl-v2-current>.tl-v2-finish-estimate{align-self:stretch!important;height:auto!important;min-height:48px!important;border-radius:10px!important;margin:0!important}
     .tl-body[data-data-mode="v2"]:not([data-design="minimal"]) .tl-v2-elapsed{font:inherit;font-weight:650;font-variant-numeric:tabular-nums;color:inherit}
   `;
+  designStyle.textContent+=`
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools{gap:4px!important;margin:0 0 4px!important;padding:0!important;min-height:44px!important;align-items:center}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-current{margin-bottom:4px!important}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-header-actions button,.tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools button,.tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools .tl-v2-completed{box-sizing:border-box!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:8px!important;background:transparent!important;color:#68716c!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-header-actions svg,.tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools svg{width:24px!important;height:24px!important;stroke-width:2!important;flex:none}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools button[aria-expanded="true"],.tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools .tl-v2-completed:has(input:checked){color:#386b59!important;background:rgba(56,107,89,.08)!important}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools button:disabled{opacity:.4}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools #tlV2AddToggle{margin-left:auto!important}
+    .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-list-tools button[hidden]{display:none!important}
+  `;
   root.append(designStyle);
   applyDesign();
   $('tlTheme').value=storage.getItem('taskliner_theme_v1')||'soft';
