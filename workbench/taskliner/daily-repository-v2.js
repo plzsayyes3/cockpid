@@ -179,18 +179,25 @@ export function createDailyRepositoryV2({ fetch: fetchImpl, token = '', repo = '
       }
       return { headSHA, files };
     },
-    async readTemplateFiles() {
+    async readTemplateFiles({cachedFiles={}} = {}) {
       const headSHA = await readRef();
       const commit = await request(`${baseURL}/git/commits/${encodeURIComponent(headSHA)}`);
       if (!commit?.tree?.sha) throw new Error('GitHub template tree could not be read');
       const tree = await request(`${baseURL}/git/trees/${encodeURIComponent(commit.tree.sha)}?recursive=1`);
       if (tree.truncated) throw new Error('TaskLiner v2 template tree is too large to list safely');
-      const paths = (tree.tree || []).filter(item => item.type === 'blob' && allowedPath(item.path)
-        && item.path.startsWith(`${ROOT}templates/`)).map(item => item.path).sort();
+      const entries = (tree.tree || []).filter(item => item.type === 'blob' && allowedPath(item.path)
+        && item.path.startsWith(`${ROOT}templates/`)).sort((a,b)=>a.path.localeCompare(b.path));
       const files = {};
-      for (const path of paths) {
+      for (const {path,sha} of entries) {
+        // Use only verified remote-cache blobs with the exact immutable tree SHA.
+        // Removed paths are absent here; new or changed paths must be fetched.
+        const cached=cachedFiles[path];
+        if(sha&&cached?.sha===sha&&typeof cached.text==='string'){files[path]=cached;continue;}
         const file = await readFile(path, headSHA);
-        if (file) files[path] = file;
+        if (file) {
+          if(sha&&file.sha!==sha)throw new Error('TaskLiner v2 template blob did not match the pinned tree');
+          files[path] = file;
+        }
       }
       return { headSHA, files };
     },

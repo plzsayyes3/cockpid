@@ -87,3 +87,16 @@ test('morning prepares and syncs a missing day with no existing GitHub daily fil
   assert.equal(f.remoteDaily().tasks[0].title,'morning');
   assert.equal(f.remoteLog().events.length,0);
 });
+
+test('template sync gives GitHub reads only the verified cache, never unsent local text',async()=>{
+  const path='09_taskchute/v2/templates/master-index.json',base={text:'{"schemaVersion":2,"masters":[]}',sha:'old-sha'},updated={text:'{"schemaVersion":2,"masters":[],"local":true}'};
+  const observed=[];
+  const remote={readTemplateFiles:async options=>{observed.push(options?.cachedFiles);return {headSHA:'head',files:{[path]:base}}},readFiles:async()=>({headSHA:'head',files:bundle}),readSettings:async()=>({headSHA:'head',path:paths.settings,text:null})};
+  const repo=createLocalRepositoryV2({remote,store:localStore(),namespace:'verified-template-cache'});
+  const initial=await repo.readTemplateFiles();
+  await repo.commitV2Changes({expectedHead:initial.headSHA,files:{[path]:updated.text}});
+  await repo.sync(date,false);
+  assert.deepEqual(observed[1],{[path]:base});
+  assert.equal((await repo.readTemplateFiles()).files[path].text,updated.text);
+  assert.equal((await repo.status(date)).count,1);
+});

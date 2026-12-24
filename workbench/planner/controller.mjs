@@ -1,4 +1,4 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261224-foreground-pull';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261224-rail-sync1';
 import {createNotebook} from './notebook.mjs?v=20261224-task-guard2';
 import './layout.js?v=20261224-independent-panes';
 
@@ -11,7 +11,7 @@ export function mount(container){
 function createPlanner(ownerDocument){
   const element=ownerDocument.createElement('div');element.dataset.planner='native';element.style.cssText='height:100%;min-height:0';
   const root=element.attachShadow({mode:'open'}),layout=globalThis.DuoPlannerLayout,view=ownerDocument.defaultView;
-  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261224-independent-panes',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
+  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261224-rail-sync1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
   const book=root.querySelector('.planner'),spQuery=view.matchMedia('(max-width: '+layout.SP_MAX_WIDTH+'px)'),prefs='cockpid.planner.panes.v2';
   const storage=view.localStorage,make=(tag,cls)=>{const e=ownerDocument.createElement(tag);if(cls)e.className=cls;return e;};
   const title=id=>id==='tasks'?'TaskLiner':layout.page(id).label;

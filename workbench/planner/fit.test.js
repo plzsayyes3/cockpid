@@ -83,9 +83,9 @@ test('DUO calibration assets are independently versioned through the import chai
  for (const asset of ['repeat-creator.mjs','template-store.mjs']) {
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
  }
-  assert.ok(route.includes("planner/controller.mjs?v=20261224-foreground-pull"));
- assert.ok(route.includes("taskliner/controller.mjs?v=20261224-foreground-pull"));
- assert.ok(controller.includes("taskliner/controller.mjs?v=20261224-foreground-pull"));
+  assert.ok(route.includes("planner/controller.mjs?v=20261224-rail-sync1"));
+ assert.ok(route.includes("taskliner/controller.mjs?v=20261224-rail-sync1"));
+ assert.ok(controller.includes("taskliner/controller.mjs?v=20261224-rail-sync1"));
  assert.ok(controller.includes("notebook.mjs?v="+plannerVersion));
  assert.ok(notebook.includes("notebook.css?v="+version));
  assert.ok(index.includes("planner-shell.css?v=20261114-tapfix"));
@@ -130,7 +130,7 @@ test('compact planner rails use 40px visual columns with 44px inward hit targets
  assert.match(rail,/\.notebook\{grid-template-columns:minmax\(0,1fr\) 40px\}/);
  assert.match(rail,/\.notebook nav\{[\s\S]*?width:44px;margin-left:-4px/);
  assert.match(rail,/\.notebook nav \.rail-actions button\{width:44px;min-width:44px\}/);
- assert.match(controller,/planner\.css\?v=20261224-independent-panes/);
+ assert.match(controller,/planner\.css\?v=20261224-rail-sync1/);
  assert.match(controller,/layout\.js\?v=20261224-independent-panes/);
 });
 

@@ -18,9 +18,9 @@ import {createTemplateStore} from './template-store.mjs?v=20261221-taskliner-v2-
 import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-phase1';
 import appMarkup from './app-markup.mjs?v=20261220-parity';
 import viewMarkup from './view-markup.mjs?v=20261223-minimal-controls';
-import {createDailyRepositoryV2,dailyV2Paths} from './daily-repository-v2.js?v=20261223-force-pull';
+import {createDailyRepositoryV2,dailyV2Paths} from './daily-repository-v2.js?v=20261224-rail-sync1';
 import {createDailySessionV2} from './daily-session-v2.js?v=20261224-task-guard2';
-import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261224-foreground-pull';
+import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261224-rail-sync1';
 import {createTemplateStoreV2} from './template-store-v2.js';
 import {generateDueRepeatsV2} from './repeat-v2.js?v=20261223-time-sections';
 import {tokyoMorningDate,morningPreparedV2,prepareMorningV2} from './morning-preparation-v2.js?v=20261223-time-sections';
@@ -315,6 +315,7 @@ function createInstance(ownerDocument){
         const repository=v2Repository();
         // Refresh the catalog on first opening so an older local copy cannot omit newly shared repeats.
         loadStage('準備 1/5：同期中…');await repository.sync(date,false);
+        const fresh=await session.load(date);if(morningPreparedV2(fresh.daily,date)){await refreshV2();return;}
         loadStage('準備 2/5：リピート取得中…');const catalog=await createTemplateStoreV2(repository).load();
         loadStage('準備 3/5：手帳取得中…');const file=await templates.readFile(`02_techo/${date.slice(0,7)}.md`);
         if(!file)throw new Error('手帳を読み込めません。次回の起動時に再試行します。');
@@ -349,16 +350,28 @@ function createInstance(ownerDocument){
       if(migration.changed){try{await repository.commitV2Changes({expectedHead:settingsFile.headSHA,files:{[settingsFile.path]:encodeSettingsV2(migration.settings)}})}catch(error){settingsFile=await repository.readSettings();decoded=settingsFile.text?decodeSettingsV2(settingsFile.text):null;if(decoded?.timeSectionsVersion!==1)throw error}}
       settingsFile=await repository.readSettings();v2Settings=decodeSettingsV2(settingsFile.text);try{await loadWebSectionNames()}catch(error){sectionEditor.querySelector('p').textContent=error.message}
       loadStage('今日のデータ取得中…');let result=await v2Session.load(date);
-      if(!v2InitialPull&&date===globalThis.TaskLinerDate.operationalDayKey(new Date(),4)){
+      if(!v2InitialPull&&date===globalThis.TaskLinerDate.operationalDayKey(new Date(),4)&&!result.daily?.tasks.some(task=>task.status==='running')){
         const previous=new Date(date+'T00:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);
         const previousDate=previous.toISOString().slice(0,10);
-        loadStage('前日の実行確認中…');const prior=await v2Session.load(previousDate);
+        loadStage('前日の実行確認中…');let prior=await v2Session.load(previousDate);
         if(date===v2Date()&&prior.daily?.tasks.some(task=>task.status==='running')){
-          lastOperationalDate=previousDate;
-          app.navigate(previousDate);
-          result=prior;
-          loadStage('同期状態確認中…');await updateV2Status();$('tlV2MovePast').checked=v2Settings.movePastTasksToCurrentSection;renderV2(result);
-          return;
+          // A prior-day execution may have been left open on another device.
+          // Verify both days before redirecting, and always prefer today's active execution.
+          let redirect=false;
+          try{
+            loadStage('今日の実行確認中…');await repository.sync(date,false,{dayOnly:true});result=await v2Session.load(date);
+            if(!result.daily?.tasks.some(task=>task.status==='running')){
+              await repository.sync(previousDate,false,{dayOnly:true});prior=await v2Session.load(previousDate);
+              redirect=Boolean(prior.daily?.tasks.some(task=>task.status==='running'));
+            }
+          }catch{/* Stay on today's cached data if verification is unavailable; the regular pull reports sync errors. */}
+          if(redirect&&date===v2Date()){
+            lastOperationalDate=previousDate;
+            app.navigate(previousDate);
+            result=prior;
+            loadStage('同期状態確認中…');await updateV2Status();$('tlV2MovePast').checked=v2Settings.movePastTasksToCurrentSection;renderV2(result);
+            return;
+          }
         }
         loadStage('今日のデータ再取得中…');result=await v2Session.load(date);
       }

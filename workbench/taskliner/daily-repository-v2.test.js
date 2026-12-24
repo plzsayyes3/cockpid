@@ -185,3 +185,23 @@ test('repository retry after an uncertain ref response recognizes the already co
   assert.equal(commitCount, 1);
 });
 
+
+test('template refresh reads only changed blobs from the pinned tree, and drops removed paths', async () => {
+  const root='09_taskchute/v2/templates/', paths=Array.from({length:39},(_,i)=>root+'masters/ba3c487a-a56d-4544-b4bc-'+String(i).padStart(12,'0')+'.json');
+  const cached=Object.fromEntries(paths.map((path,i)=>[path,{sha:'blob-'+i,text:JSON.stringify({i})}]));
+  const changed=paths[1], removed=paths[2], contentReads=[];
+  const fetch=async input=>{
+    const url=new URL(input);
+    if(url.pathname.endsWith('/git/ref/heads/main'))return Response.json({object:{sha:'new-head'}});
+    if(url.pathname.endsWith('/git/commits/new-head'))return Response.json({tree:{sha:'new-tree'}});
+    if(url.pathname.endsWith('/git/trees/new-tree'))return Response.json({tree:paths.filter(path=>path!==removed).map(path=>({path,type:'blob',sha:path===changed?'changed-sha':cached[path].sha}))});
+    if(url.pathname.includes('/contents/')){
+      const path=decodeURIComponent(url.pathname.split('/contents/')[1]);contentReads.push(path);assert.equal(url.searchParams.get('ref'),'new-head');
+      const entry=path===changed?{sha:'changed-sha',text:'{"changed":true}'}:cached[path];return Response.json({content:btoa(entry.text),encoding:'base64',sha:entry.sha});
+    }
+    throw Error('unexpected request: '+input);
+  };
+  const result=await createDailyRepositoryV2({fetch,token:'test-token'}).readTemplateFiles({cachedFiles:cached});
+  assert.deepEqual(contentReads,[changed]);
+  assert.equal(result.files[changed].text,'{"changed":true}');assert.equal(result.files[removed],undefined);assert.equal(result.files[paths[0]].text,cached[paths[0]].text);assert.equal(Object.keys(result.files).length,38);
+});

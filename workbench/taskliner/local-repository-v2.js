@@ -115,8 +115,8 @@ function mergeFiles(group, record, remote) {
 export function createLocalRepositoryV2({ remote, store, namespace, id = () => crypto.randomUUID() }) {
   const prefix = `${namespace}\n`, keyFor = group => prefix + group;
   let syncing;
-  async function fetchGroup(group) {
-    if (group === 'templates') return remote.readTemplateFiles();
+  async function fetchGroup(group,cachedBase={}) {
+    if (group === 'templates') return remote.readTemplateFiles({cachedFiles:cachedBase});
     if (group === 'settings') {
       const file = await remote.readSettings();
       return { headSHA: file.headSHA, files: file.text ? { [file.path]: { text: file.text, sha: file.sha } } : {} };
@@ -140,7 +140,7 @@ export function createLocalRepositoryV2({ remote, store, namespace, id = () => c
     const key = keyFor(group), record = await store.get(key);
     if (!record) return cached(group);
     for (let attempt = 0; attempt < 3; attempt++) {
-      const fresh = await fetchGroup(group);
+      const fresh = await fetchGroup(group,record.base);
       const merged = mergeFiles(group, record, fresh.files);
       const files = Object.fromEntries(Object.entries(merged).filter(([path, file]) => !sameText(file.text, textOf(fresh.files, path))).map(([path, file]) => [path, file.text]));
       let base = fresh.files;

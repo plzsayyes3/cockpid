@@ -23,9 +23,9 @@
 .planner[data-mode=index] .planner-panel{grid-area:1/1/2/2;border:0}
 .planner[data-mode=index] .index-external iframe{display:block;width:100%;height:100%;border:0;background:#f8f6ef}
 .planner-index{grid-area:1/2/2/3;display:grid;grid-template-rows:clamp(44px,24%,155px) minmax(0,1fr) auto;min-height:0;min-width:0;gap:4px;padding:0 0 max(4px,env(safe-area-inset-bottom,0px));overflow:hidden;background:#e6e1d5}
-.index-pages{grid-row:2;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.index-pages{grid-row:2;min-height:0;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 .index-pages::before{content:"";margin-top:auto}
-.planner-index button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;min-height:44px;width:100%;padding:3px 1px;margin:0;border:0;border-radius:0 5px 5px 0;background:#d8d3c6;color:#4c4b43;cursor:pointer;font:11px/1.15 system-ui,sans-serif;touch-action:manipulation}
+.planner-index button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;min-height:44px;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;padding:3px 1px;margin:0;border:0;border-radius:0 5px 5px 0;background:#d8d3c6;color:#4c4b43;cursor:pointer;font:11px/1.15 system-ui,sans-serif;touch-action:manipulation}
 .planner-index .index-icon{font-size:16px;line-height:1}
 .planner-index .index-label{white-space:nowrap;font-size:10px}
 .planner-index>button{grid-row:3}
@@ -65,4 +65,4 @@
 .independent-panes .page-content{flex:1;min-height:0;height:auto;overflow:hidden}
 .planner-pane-view,.planner-external-frame{height:100%;min-height:0;min-width:0;width:100%;border:0;display:block}
 .task-mirror{display:flex;flex-direction:column}.task-mirror-host{flex:1;min-height:0;overflow:hidden}.task-mirror-activate{flex:none}
-.planner-other{flex:0 0 auto;min-width:0}.planner-other summary{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;background:#d8d3c6;border-radius:0 5px 5px 0;font-size:10px;list-style:none}.planner-other summary::-webkit-details-marker{display:none}.planner-other button{margin-top:3px}.planner-index .index-label{white-space:normal;text-align:center}
+.planner-other{flex:0 0 auto;min-width:0}.planner-other summary{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;background:#d8d3c6;border-radius:0 5px 5px 0;font-size:10px;list-style:none}.planner-other summary::-webkit-details-marker{display:none}.planner-other button{margin-top:3px}.planner-index .index-label{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
