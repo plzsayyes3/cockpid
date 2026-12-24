@@ -17,15 +17,19 @@ function createPlanner(ownerDocument){
   const spQuery=view.matchMedia('(max-width: '+layout.SP_MAX_WIDTH+'px)');
   const rail=ownerDocument.createElement('nav');rail.className='planner-index';rail.hidden=true;rail.setAttribute('aria-label','手帳のインデックス');
   const indexButtons=ownerDocument.createElement('div');indexButtons.className='index-pages';rail.append(indexButtons);
+  const other=ownerDocument.createElement('details');other.className='planner-other';const otherLabel=ownerDocument.createElement('summary');otherLabel.textContent='その他';other.append(otherLabel);indexButtons.append(other);
+  const primaryPages=new Set(['tasks','calendar','inboxDaily','display']);
   const extraPanels=new Map();
   for(const page of layout.pages){
     const button=ownerDocument.createElement('button');button.type='button';button.dataset.page=page.id;button.setAttribute('aria-label',page.label);
     const icon=ownerDocument.createElement('span');icon.className='index-icon';icon.setAttribute('aria-hidden','true');icon.textContent=page.icon;
     const label=ownerDocument.createElement('span');label.className='index-label';label.textContent=page.label;button.append(icon,label);
-    (page.id==='display'?rail:indexButtons).append(button);
+    (page.id==='display'?rail:primaryPages.has(page.id)?indexButtons:other).append(button);if(page.id==='display')label.textContent='設定';if(page.id==='tasks')label.textContent='タスク';if(page.id==='calendar')label.textContent='カレンダー';
     button.onclick=()=>switchIndex(page.id);
     if(page.src){const panel=ownerDocument.createElement('section');panel.className='planner-panel index-external';panel.dataset.side=page.side;panel.hidden=true;panel.setAttribute('aria-label',page.label);book.append(panel);extraPanels.set(page.id,panel)}
   }
+  for(const id of ['tasks','calendar','inboxDaily']){const button=indexButtons.querySelector('[data-page="'+id+'"]');if(button)indexButtons.insertBefore(button,other)}
+  const menuStyle=ownerDocument.createElement('style');menuStyle.textContent='.planner-other{flex:0 0 auto;min-width:0}.planner-other summary{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;background:#d8d3c6;border-radius:0 5px 5px 0;font-size:10px;list-style:none}.planner-other summary::-webkit-details-marker{display:none}.planner-other button{margin-top:3px}.planner-index .index-label{white-space:normal;text-align:center}';root.append(menuStyle);
   book.append(rail);
   const daily=createNotebook($('memo'));let taskliner=null,visible=false,focus='tasks',composing=false,pendingFocus=null,pendingIndex=null,indexed=false,indexTab='write',desktopMemoMode='write';
   try{focus=localStorage.getItem('cockpid.planner.focus.v1')==='memo'?'memo':'tasks'}catch{}
