@@ -13,3 +13,22 @@ jobs:
         with:
           node-version: '22'
       - run: node --test workbench/taskliner/*.test.js workbench/planner/*.test.js workbench/year-ring*.test.js
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright for isolated browser fixtures
+        run: npm install --prefix "$RUNNER_TEMP/cockpid-browser" --no-package-lock --no-audit --no-fund playwright@1.62.1
+      - name: Run Book Mode and TaskLiner V2 browser regression tests
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/cockpid-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            "$RUNNER_TEMP/cockpid-browser/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          node workbench/planner/book-browser.test.cjs
+          node workbench/taskliner/browser-v2.test.cjs
