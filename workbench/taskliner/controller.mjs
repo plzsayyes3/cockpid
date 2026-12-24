@@ -18,9 +18,9 @@ import {createTemplateStore} from './template-store.mjs?v=20261221-taskliner-v2-
 import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-phase1';
 import appMarkup from './app-markup.mjs?v=20261220-parity';
 import viewMarkup from './view-markup.mjs?v=20261223-minimal-controls';
-import {createDailyRepositoryV2} from './daily-repository-v2.js?v=20261223-force-pull';
+import {createDailyRepositoryV2,dailyV2Paths} from './daily-repository-v2.js?v=20261223-force-pull';
 import {createDailySessionV2} from './daily-session-v2.js?v=20261224-task-guard2';
-import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261223-force-pull';
+import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261224-foreground-pull';
 import {createTemplateStoreV2} from './template-store-v2.js';
 import {generateDueRepeatsV2} from './repeat-v2.js?v=20261223-time-sections';
 import {tokyoMorningDate,morningPreparedV2,prepareMorningV2} from './morning-preparation-v2.js?v=20261223-time-sections';
@@ -157,7 +157,7 @@ function createInstance(ownerDocument){
       syncV2(true).catch(()=>{});
     },60000);
   }
-  async function syncV2(upload){
+  async function syncV2(upload,{dayOnly=false}={}){
     if(v2Busy||v2Loading||v2Syncing)return;
     const repository=v2Repository(), date=v2Date();
     v2Syncing=true;v2Error=null;refreshStatus();
@@ -167,14 +167,25 @@ function createInstance(ownerDocument){
         v2Busy=true;
         try{loadStage('未同期記録の再適用中…');await v2Session.replay(date)}finally{v2Busy=false;v2LoadStage='';refreshStatus()}
       }
-      await repository.sync(date,upload);
+      await repository.sync(date,upload,{dayOnly});
       if(selectedDataMode==='v2'&&date===v2Date()&&repository===v2Repository()){
-        if(!v2Busy)await refreshV2();else v2RefreshAfterAction=true;
+        if(!v2Busy){
+          // A background read of an unchanged snapshot must not replace an open editor.
+          const snapshot=v2Session?.current();
+          const paths=dailyV2Paths(date),local=dayOnly&&snapshot?.dateKey===date?await repository.readFiles([paths.daily,paths.log]):null;
+          if(!local||local.headSHA!==snapshot.headSHA)await refreshV2();
+        }else v2RefreshAfterAction=true;
       }
       await updateV2Status();
       if(!v2Busy&&date===v2Date())v2Message(v2PendingCount?'端末に未送信の変更があります。':upload?'GitHubと同期しました。':'GitHubの最新内容を取り込みました。');
     }catch(error){v2Error=error;v2Message('同期できませんでした。端末の記録を保持しています。'+error.message);throw error}
     finally{v2Syncing=false;refreshStatus();scheduleV2Sync()}
+  }
+  function autoPullV2(){
+    if(!visible||!element.isConnected||ownerDocument.visibilityState!=='visible'||selectedDataMode!=='v2'||!v2InitialPull||!sync.config().token||v2Busy||v2Loading||v2Syncing||v2MorningRunning||v2Error?.code==='TASKLINER_V2_CONFLICT'||v2PendingCount||v2Session?.pending().length)return;
+    // Reads only the selected daily JSON and execution log. Unsent changes
+    // continue through the existing guarded upload queue instead.
+    void syncV2(false,{dayOnly:true}).catch(()=>{});
   }
   function taskLinkIcon(anchor){const svg=ownerDocument.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','18');svg.setAttribute('height','18');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');svg.setAttribute('stroke-linecap','round');svg.setAttribute('aria-hidden','true');const path=ownerDocument.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2');svg.append(path);anchor.replaceChildren(svg);anchor.style.display='inline-flex';anchor.style.alignItems='center';}
   let v2ReorderMode=false,v2TimeOrder=storage.getItem('taskliner_v2_time_order_v1')==='1';
@@ -877,13 +888,13 @@ function createInstance(ownerDocument){
   let startY=null;scroll.addEventListener('touchstart',event=>{startY=event.touches.length===1&&scroll.scrollTop<=0?event.touches[0].clientY:null},{passive:true});scroll.addEventListener('touchend',event=>{const end=event.changedTouches[0]?.clientY;if(startY!==null&&end-startY>=120)pull().catch(error=>fail(error));startY=null},{passive:true});
   globalThis.addEventListener('cockpid-github-token-changed',()=>{displayConfig();v2Namespace=undefined;v2MorningRetryAt=0;if(selectedDataMode==='v2')void applyDataMode('v2',{persist:false});else refreshStatus()});
   globalThis.addEventListener('online',()=>{if(selectedDataMode==='v2')scheduleV2Sync()});
-  ownerDocument.addEventListener('visibilitychange',()=>{if(selectedDataMode==='v1'&&ownerDocument.visibilityState==='hidden'&&sync.isDirty(app.getDate()))save().catch(()=>{});else if(visible){scheduleSave();scheduleV2Sync();if(ownerDocument.visibilityState==='visible'){v2MorningRetryAt=0;checkV2MorningOnOpen()}}});
+  ownerDocument.addEventListener('visibilitychange',()=>{if(selectedDataMode==='v1'&&ownerDocument.visibilityState==='hidden'&&sync.isDirty(app.getDate()))save().catch(()=>{});else if(visible){scheduleSave();scheduleV2Sync();if(ownerDocument.visibilityState==='visible'){v2MorningRetryAt=0;checkV2MorningOnOpen();autoPullV2()}}});
   new ResizeObserver(()=>{if(visible)app.refresh()}).observe(element);
   scroll.addEventListener('scroll',()=>{if(visible)rememberedScrollTop=scroll.scrollTop},{passive:true});
-  globalThis.setInterval(()=>{if(visible&&ownerDocument.visibilityState==='visible'){checkV2MorningOnOpen();if(selectedDataMode==='v2'&&v2Settings?.movePastTasksToCurrentSection&&!v2Busy&&!v2Loading&&!v2Syncing)void refreshV2()}},60000);
+  globalThis.setInterval(()=>{if(visible&&ownerDocument.visibilityState==='visible'){checkV2MorningOnOpen();if(selectedDataMode==='v2'&&v2Settings?.movePastTasksToCurrentSection&&!v2Busy&&!v2Loading&&!v2Syncing)void refreshV2().then(autoPullV2);else if(v2Date()===globalThis.TaskLinerDate.operationalDayKey(new Date(),4))autoPullV2()}},60000);
   globalThis.setInterval(()=>{if(visible&&ownerDocument.visibilityState==='visible'){updateV2Elapsed();if(selectedDataMode==='v2'&&(v2Busy||v2Loading||v2Syncing))refreshStatus()}},1000);
   void applyDataMode(selectedDataMode,{persist:false});
-  const api={element,root,setLayoutMode(mode){body.dataset.layout=mode;},getDate:app.getDate,navigate:app.navigate,exportMarkdown:app.exportMarkdown,createV2Repository(){return sync.v2Repository(request)},setVisible(value){if(!value&&visible&&element.isConnected)rememberedScrollTop=scroll.scrollTop;visible=value;if(value){scroll.scrollTop=rememberedScrollTop;requestAnimationFrame(()=>{if(visible){scroll.scrollTop=rememberedScrollTop;app.refresh();v2MorningRetryAt=0;checkV2MorningOnOpen()}});scheduleSave()}},save,pull};
+  const api={element,root,setLayoutMode(mode){body.dataset.layout=mode;},getDate:app.getDate,navigate:app.navigate,exportMarkdown:app.exportMarkdown,createV2Repository(){return sync.v2Repository(request)},setVisible(value){const becameVisible=value&&!visible;if(!value&&visible&&element.isConnected)rememberedScrollTop=scroll.scrollTop;visible=value;if(value){scroll.scrollTop=rememberedScrollTop;requestAnimationFrame(()=>{if(visible){scroll.scrollTop=rememberedScrollTop;app.refresh();v2MorningRetryAt=0;checkV2MorningOnOpen();if(becameVisible)autoPullV2()}});scheduleSave()}},save,pull};
   if(sync.isDirty(app.getDate())){restoreDraft(app.getDate());$('tlSaveState').dataset.state='dirty';refreshStatus();scheduleSave()}
   if(selectedDataMode==='v1')queueMicrotask(()=>pull().catch(error=>fail(error)));
   return api;

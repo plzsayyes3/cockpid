@@ -195,12 +195,12 @@ export function createLocalRepositoryV2({ remote, store, namespace, id = () => c
     return syncing;
   }
 
-  async function sync(date, upload = true) {
-    if (syncing) { await syncing; return sync(date, upload); }
+  async function sync(date, upload = true, { dayOnly = false } = {}) {
+    if (syncing) { await syncing; return sync(date, upload, {dayOnly}); }
     const work = async () => {
       const records = await store.list(prefix);
       const groups = new Set([date, ...(upload ? records.filter(([, record]) => pending(record)).map(([key]) => key.slice(prefix.length)) : [])]);
-      if (!upload) { groups.add('settings'); if (records.some(([key]) => key === keyFor('templates'))) groups.add('templates'); }
+      if (!upload && !dayOnly) { groups.add('settings'); if (records.some(([key]) => key === keyFor('templates'))) groups.add('templates'); }
       for (const group of groups) await syncGroup(group, { upload });
     };
     syncing = (globalThis.navigator?.locks ? navigator.locks.request(`taskliner-sync:${namespace}`, work) : work()).finally(() => { syncing = undefined; });

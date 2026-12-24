@@ -1,4 +1,4 @@
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261224-task-guard3';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261224-foreground-pull';
 import {createNotebook} from './notebook.mjs?v=20261224-task-guard2';
 import './layout.js?v=20261224-independent-panes';
 
