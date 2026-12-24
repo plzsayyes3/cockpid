@@ -45,3 +45,24 @@
 .planner[data-mode=spread]{padding-right:max(0px,var(--planner-extra-right,0px))}
 .planner-index{transform:translateY(var(--planner-rail-top,0px)) translateX(min(0px,var(--planner-extra-right,0px) * -1 + max(0px,var(--planner-extra-right,0px))))}
 .planner-index{translate:max(0px,calc(-1 * var(--planner-extra-right,0px))) 0}
+
+/* Persistent independent page slots; the phone keeps one page by default. */
+.planner.independent-panes{grid-template-rows:minmax(0,1fr);gap:0}
+.independent-panes[data-mode=spread]{gap:10px}
+.independent-panes>.planner-panel{display:flex;flex-direction:column;grid-area:auto!important;min-height:0;min-width:0}
+.independent-panes>.planner-panel[data-side=left]{grid-area:1/1/2/2!important}
+.independent-panes>.planner-panel[data-side=right]{grid-area:1/2/2/3!important}
+.independent-panes[data-mode=single]>.planner-panel{grid-area:1/1/2/2!important}
+.independent-panes[data-mode=stack]{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.independent-panes[data-mode=stack]>.planner-panel[data-side=right]{grid-area:2/1/3/2!important}
+.independent-panes>.planner-index{grid-area:1/3/2/4!important}
+.independent-panes[data-mode=single]>.planner-index{grid-area:1/2/2/3!important}
+.independent-panes[data-mode=stack]>.planner-index{grid-area:1/2/3/3!important}
+.planner-pane-head{display:flex;align-items:center;flex:none;min-height:32px;border-bottom:1px solid #d2cbbd;background:#f8f6ef;gap:4px}
+.planner-panel[data-active=true]>.planner-pane-head{box-shadow:inset 0 -2px #4c6658}
+.planner-page-title{min-width:0;flex:1;border:0;background:transparent;color:inherit;font:inherit;padding:4px 8px}
+.planner-pane-flip,.task-mirror-activate{border:0;background:#e9e3d6;color:#4c4b43;padding:6px 10px;cursor:pointer;font:inherit}
+.independent-panes .page-content{flex:1;min-height:0;height:auto;overflow:hidden}
+.planner-pane-view,.planner-external-frame{height:100%;min-height:0;min-width:0;width:100%;border:0;display:block}
+.task-mirror{display:flex;flex-direction:column}.task-mirror-host{flex:1;min-height:0;overflow:hidden}.task-mirror-activate{flex:none}
+.planner-other{flex:0 0 auto;min-width:0}.planner-other summary{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;background:#d8d3c6;border-radius:0 5px 5px 0;font-size:10px;list-style:none}.planner-other summary::-webkit-details-marker{display:none}.planner-other button{margin-top:3px}.planner-index .index-label{white-space:normal;text-align:center}

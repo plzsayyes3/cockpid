@@ -214,7 +214,7 @@
   async function renderPlanner(version) {
     appContent.textContent = '手帳を開いています…';
     try {
-      if (!plannerModule) plannerModule = import('./planner/controller.mjs?v=20261224-add-ready');
+      if (!plannerModule) plannerModule = import('./planner/controller.mjs?v=20261224-independent-panes');
       const module = await plannerModule;
       if (version !== routeVersion || !appWindow.classList.contains('open')) return;
       plannerInstance = module.mount(appContent);

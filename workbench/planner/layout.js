@@ -19,7 +19,14 @@
  ]);
  function page(value){return pages.find(item=>item.id===value)||pages[0]}
  function indexedLayout(viewportWidth){return Number(viewportWidth)>0&&Number(viewportWidth)<=SP_MAX_WIDTH}
- return{layout,indexedLayout,page,pages,SP_MAX_WIDTH};
+ const validPage=(id,fallback)=>pages.some(item=>item.id===id)?id:fallback;
+ function paneState(raw={}){return {pages:{left:validPage(raw?.pages?.left,'tasks'),right:validPage(raw?.pages?.right,'write')},focus:raw?.focus==='right'?'right':'left',full:raw?.full===true,mobileSpread:raw?.mobileSpread===true};}
+ function focusPane(state,side){return {...state,focus:side==='right'?'right':'left'};}
+ function selectPane(state,side,id){if(!['left','right'].includes(side)||!pages.some(p=>p.id===id))return state;return {...focusPane(state,side),pages:{...state.pages,[side]:id}};}
+ function toggleFull(state,mobile=false){return mobile?{...state,mobileSpread:!state.mobileSpread}:{...state,full:!state.full};}
+ function visiblePanes(state,mobile){return (mobile?!state.mobileSpread:state.full)?[state.focus]:['left','right'];}
+ function taskOwner(state,mobile){const candidates=visiblePanes(state,mobile).filter(side=>state.pages[side]==='tasks');return candidates.includes(state.focus)?state.focus:candidates[0]||null;}
+ return{layout,indexedLayout,page,pages,SP_MAX_WIDTH,paneState,focusPane,selectPane,toggleFull,visiblePanes,taskOwner};
 });
 
 

@@ -65,7 +65,7 @@ test('DUO has three independent persistent display calibration controls',()=>{
  for(const key of ['horizontal-shift.v1','rail-top.v1','right-inset.v1'])assert.ok(js.includes(key));
  assert.match(js,/layoutValues/);
  assert.match(js,/resetLayout/);
- assert.match(js,/addEventListener\('input',applyLayout\)/);
+ assert.match(js,/addEventListener\('input',\(\)=>/);
  assert.match(css,/--planner-rail-top/);
  assert.match(shell,/--planner-shift-x/);
 });
@@ -74,7 +74,7 @@ test('DUO calibration assets are independently versioned through the import chai
  const route=read('../app-routing.js'),controller=read('controller.mjs'),notebook=read('notebook.mjs'),index=read('../index.html');
  const version='20261221-book-index2';
  const repeatVersion='20261221-taskliner-v2-phase1';
- const plannerVersion='20261224-task-card-flow';
+ const plannerVersion='20261224-independent-panes';
  const taskController=read('../taskliner/controller.mjs');
  assert.ok(taskController.includes('section-timing-v2.js?v=20261223-time-sections'));
  assert.ok(taskController.includes("file+'?v=20261223-time-sections'"));
@@ -83,7 +83,7 @@ test('DUO calibration assets are independently versioned through the import chai
  for (const asset of ['repeat-creator.mjs','template-store.mjs']) {
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
  }
-  assert.ok(route.includes("planner/controller.mjs?v=20261224-add-ready"));
+  assert.ok(route.includes("planner/controller.mjs?v=20261224-independent-panes"));
  assert.ok(route.includes("taskliner/controller.mjs?v=20261224-add-ready"));
  assert.ok(controller.includes("taskliner/controller.mjs?v=20261224-add-ready"));
  assert.ok(controller.includes("notebook.mjs?v="+plannerVersion));
@@ -130,8 +130,8 @@ test('compact planner rails use 40px visual columns with 44px inward hit targets
  assert.match(rail,/\.notebook\{grid-template-columns:minmax\(0,1fr\) 40px\}/);
  assert.match(rail,/\.notebook nav\{[\s\S]*?width:44px;margin-left:-4px/);
  assert.match(rail,/\.notebook nav \.rail-actions button\{width:44px;min-width:44px\}/);
- assert.match(controller,/planner\.css\?v=20261223-shared-index/);
- assert.match(controller,/layout\.js\?v=20261221-book-index2/);
+ assert.match(controller,/planner\.css\?v=20261224-independent-panes/);
+ assert.match(controller,/layout\.js\?v=20261224-independent-panes/);
 });
 
 

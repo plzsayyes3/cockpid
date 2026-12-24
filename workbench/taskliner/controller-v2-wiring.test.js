@@ -98,7 +98,7 @@ test('V2 section filter ignores malformed locally saved values',()=>{
 });
 
 test('V2 next task follows visible sections and cross-day completion uses target date',()=>{
-  assert.match(source,/function firstVisibleNextV2\(tasks,runningID\)\{return sectionGroupsV2\(visibleTasksForSectionsV2/);
+  assert.match(source,/function firstVisibleNextV2\(tasks,runningID\)\{return sectionGroupsV2\(displayOrderV2\(visibleTasksForSectionsV2/);
   assert.match(source,/v2Session\.perform\(date,running\.taskID,'completed'/);
   assert.match(source,/app\.navigate\(targetDate\)/);
   assert.match(source,/v2Session\.perform\(nextDate,next\.taskID/);
