@@ -619,6 +619,19 @@ function createInstance(ownerDocument){
     input.value=stored>=Number(input.min)&&stored<=Number(input.max)?stored:100;
     const apply=()=>{const scale=Number(input.value)/100;body.style.setProperty(css,name==='Line'?String(10*scale)+'px':scale);output.textContent=input.value+'%';storage.setItem(key,input.value)};input.oninput=apply;apply();
   }
+  const fontFamilies=['system-ui','Noto Sans JP','BIZ UDPGothic','Zen Kaku Gothic New','M PLUS 1','Noto Serif JP','Shippori Mincho','monospace','Zen Kurenaido'];
+  const fontLabel=ownerDocument.createElement('label');fontLabel.textContent='フォント';
+  const fontSelect=ownerDocument.createElement('select');fontSelect.id='tlFontFamily';
+  for(const family of fontFamilies){const option=ownerDocument.createElement('option');option.value=family;option.textContent=family==='system-ui'?'システム標準':family==='monospace'?'等幅フォント':family;fontSelect.append(option)}
+  fontLabel.append(fontSelect);$('tlFont').closest('label').after(fontLabel);
+  const lineLabel=ownerDocument.createElement('label');lineLabel.textContent='文字の行間 ';
+  const lineOutput=ownerDocument.createElement('output'),lineInput=ownerDocument.createElement('input');lineInput.type='range';lineInput.min='1';lineInput.max='2.5';lineInput.step='0.1';lineInput.id='tlTextLineHeight';lineLabel.append(lineOutput,lineInput);$('tlLine').closest('label').after(lineLabel);
+  const storedLine=Number(storage.getItem('taskliner_text_line_height_v1'));lineInput.value=storedLine>=1&&storedLine<=2.5?storedLine:1.5;
+  const applyTextLine=()=>{body.style.setProperty('--tl-text-line-height',lineInput.value);lineOutput.textContent=lineInput.value+'倍';storage.setItem('taskliner_text_line_height_v1',lineInput.value)};lineInput.oninput=applyTextLine;applyTextLine();
+  const fontLink=ownerDocument.createElement('link');fontLink.rel='stylesheet';root.append(fontLink);
+  const fontKey='taskliner_font_family_v1',storedFont=storage.getItem(fontKey);fontSelect.value=fontFamilies.includes(storedFont)?storedFont:'system-ui';
+  function applyFontFamily(){const family=fontSelect.value;const generic=family==='system-ui'||family==='monospace';if(generic)fontLink.removeAttribute('href');else fontLink.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(family).replace(/%20/g,'+')+'&display=swap';body.style.setProperty('--tl-font-family',generic?family:'"'+family+'", '+(/Serif|Mincho/.test(family)?'serif':'sans-serif'));storage.setItem(fontKey,family)}
+  fontSelect.onchange=applyFontFamily;applyFontFamily();
   // Appearance only: keep the mounted task app and its data session intact.
   const designLabel=ownerDocument.createElement('label');
   designLabel.textContent='デザイン';
@@ -797,6 +810,10 @@ function createInstance(ownerDocument){
     .tl-body[data-design="minimal"][data-data-mode="v2"] :is(.tl-v2-header-actions,.tl-v2-list-tools) :is(button,label)::before,.tl-body[data-design="minimal"][data-data-mode="v2"] :is(.tl-v2-header-actions,.tl-v2-list-tools) :is(button,label)::after{content:none!important;display:none!important}
     .tl-body[data-design="minimal"][data-data-mode="v2"] :is(.tl-v2-header-actions,.tl-v2-list-tools) svg{fill:none!important;stroke:currentColor!important;stroke-linecap:round!important;stroke-linejoin:round!important}
     .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-completed:has(input:checked){background:transparent!important}
+  `;
+  designStyle.textContent+=`
+    .tl-body .task-title,.tl-body .task-title-rich,.tl-body .tl-v2-title,.tl-body .tl-v2-current-title,.tl-body .tl-v2-section-title,.tl-body .tl-v2-current-details,.tl-body .tl-v2-estimate,.tl-body .tl-v2-planned-time{font-family:var(--tl-font-family,system-ui)!important;line-height:var(--tl-text-line-height,1.5)!important}
+    .tl-body[data-design="minimal"] .tl-v2-task,.tl-body[data-design="minimal"] .task{padding-block:var(--tl-row-space,10px)!important}
   `;
   root.append(designStyle);
   applyDesign();
