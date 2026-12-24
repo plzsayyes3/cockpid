@@ -181,7 +181,8 @@ function createInstance(ownerDocument){
   function renderV2(result){
     v2Panel.querySelector('#tlV2Undo').disabled=!v2Undo||result.headSHA!==v2Undo.after.headSHA||result.dateKey!==v2Undo.after.dateKey;
     const list=v2Panel.querySelector('#tlV2Tasks'),form=v2Panel.querySelector('#tlV2Add'),current=v2Panel.querySelector('#tlV2Current'),addToggle=v2Panel.querySelector('#tlV2AddToggle');
-    list.replaceChildren();addToggle.hidden=false;addToggle.disabled=result.status!=='ready';addToggle.title=addToggle.disabled?'日次データの読み込みが必要です':'新規タスクを追加';form.hidden=result.status!=='ready'||!v2AddOpen;
+    const ready=result.status!=='missing'&&Array.isArray(result.daily?.tasks)&&result.dateKey===v2Date();
+    list.replaceChildren();addToggle.hidden=false;addToggle.disabled=!ready;addToggle.title=addToggle.disabled?'日次データの読み込みが必要です':'新規タスクを追加';form.hidden=!ready||!v2AddOpen;
     if(result.status==='missing'){current.hidden=true;v2Message('この日のJSON V2データはありません。V1の元データと照合してから移行します。既存データは変更していません。');return}
     const tasks=[...result.daily.tasks].sort((a,b)=>a.orderKey.localeCompare(b.orderKey)),running=tasks.find(task=>task.status==='running');
     renderV2FilterMenu();
