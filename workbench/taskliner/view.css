@@ -1,4 +1,4 @@
-:host{height:100%;min-height:0;color:#292b28;font:14px/1.5 system-ui,sans-serif;background:#f8f7f2}
+:host{height:100%;min-height:0;color:#292b28;font:14px/1.5 var(--planner-font-family,system-ui,sans-serif);background:#f8f7f2}
 .tl-body{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--text);transform:translateZ(0)}
 .tl-tools{display:flex;align-items:center;gap:8px;min-height:42px;padding:7px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
 .tl-label{font-size:10px;letter-spacing:.12em;color:var(--muted);margin-right:auto}.tl-tools button,.tl-menu button,.tl-note button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);color:var(--text);font:inherit;font-size:12px}
@@ -79,7 +79,7 @@
 .tl-body .mobile-running-dock[hidden],.tl-body [hidden]{display:none!important}
 .tl-body .mobile-running-dock:not([hidden]){display:block!important;position:relative!important;inset:auto!important;padding:0 0 5px!important;z-index:auto!important;background:none}
 .tl-body .mobile-running-card{border:1px solid var(--accent);border-radius:10px;background:var(--panel);box-shadow:none}
-.tl-body .mobile-running-main{display:flex;align-items:center;gap:5px;padding:5px 6px;font:11px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-body .mobile-running-main{display:flex;align-items:center;gap:5px;padding:5px 6px;font:11px/1.25 var(--planner-font-family,system-ui,sans-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tl-body .mobile-running-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:calc(13px * var(--tl-font,1));font-weight:750;margin:0}
 .tl-body .mobile-running-main>span,.tl-body .mobile-running-main>strong{flex:none;color:var(--text)}
 .tl-body .mobile-running-more{position:relative;flex:none}
@@ -97,7 +97,7 @@
 .tl-body .tl-menu .add-form button{grid-column:auto!important;padding:3px 5px!important}
 .tl-body .tl-menu .toolbar{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:5px!important;margin:0 0 8px!important}
 .tl-body .tl-menu .section-menu,.tl-body .tl-menu .task-action-settings{position:static;width:100%;max-height:none;box-shadow:none;margin-bottom:8px}
-.tl-status-bar{box-sizing:border-box;flex:none;display:flex;align-items:center;gap:7px;min-width:0;width:100%;min-height:29px;padding:5px max(10px,env(safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));border:0;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font:12px/1.4 system-ui,sans-serif;text-align:left;white-space:nowrap;cursor:pointer}
+.tl-status-bar{box-sizing:border-box;flex:none;display:flex;align-items:center;gap:7px;min-width:0;width:100%;min-height:29px;padding:5px max(10px,env(safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));border:0;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font:12px/1.4 var(--planner-font-family,system-ui,sans-serif);text-align:left;white-space:nowrap;cursor:pointer}
 .tl-status-bar::before{content:'';width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
 .tl-status-bar #tlSaveState{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:inherit;font-size:12px;font-weight:650}
 .tl-status-bar #tlStatusTime{flex:none;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted)}

@@ -42,7 +42,7 @@ function createInstance(ownerDocument){
   element.style.cssText='height:100%;min-height:0;display:block';
   element.dataset.taskliner='native';
   const root=element.attachShadow({mode:'open'});
-  const styles=['app.css','view.css'].map(file=>`<link rel="stylesheet" href="${new URL(file+'?v=20261223-time-sections',import.meta.url)}">`).join('');
+  const styles=['app.css','view.css'].map(file=>`<link rel="stylesheet" href="${new URL(file+'?v=20261224-book-font1',import.meta.url)}">`).join('');
   root.innerHTML=styles+`<div class="tl-body">${viewMarkup}</div>`;
   const body=root.querySelector('.tl-body'),$=id=>root.getElementById(id);
   const v2Panel=ownerDocument.createElement('section');v2Panel.hidden=true;v2Panel.style.cssText='height:100%;min-height:0;overflow:auto;padding:16px;box-sizing:border-box;background:var(--panel);color:var(--text)';
@@ -668,7 +668,7 @@ function createInstance(ownerDocument){
   const fontLabel=ownerDocument.createElement('label');fontLabel.textContent='フォント';
   const fontSelect=ownerDocument.createElement('select');fontSelect.id='tlFontFamily';
   for(const family of fontFamilies){const option=ownerDocument.createElement('option');option.value=family;option.textContent=family==='system-ui'?'システム標準':family==='monospace'?'等幅フォント':family;fontSelect.append(option)}
-  fontLabel.append(fontSelect);$('tlFont').closest('label').after(fontLabel);
+  fontLabel.append(fontSelect);$('tlFont').closest('label').after(fontLabel);const bookFontHint=ownerDocument.createElement('small');bookFontHint.textContent='ブックの共通フォントを選択した場合はそちらが優先されます。';fontLabel.append(bookFontHint);
   const lineLabel=ownerDocument.createElement('label');lineLabel.textContent='文字の行間 ';
   const lineOutput=ownerDocument.createElement('output'),lineInput=ownerDocument.createElement('input');lineInput.type='range';lineInput.min='1';lineInput.max='2.5';lineInput.step='0.1';lineInput.id='tlTextLineHeight';lineLabel.append(lineOutput,lineInput);$('tlLine').closest('label').after(lineLabel);
   const storedLine=Number(storage.getItem('taskliner_text_line_height_v1'));lineInput.value=storedLine>=1&&storedLine<=2.5?storedLine:1.5;
@@ -857,7 +857,7 @@ function createInstance(ownerDocument){
     .tl-body[data-design="minimal"][data-data-mode="v2"] .tl-v2-completed:has(input:checked){background:transparent!important}
   `;
   designStyle.textContent+=`
-    .tl-body .task-title,.tl-body .task-title-rich,.tl-body .tl-v2-title,.tl-body .tl-v2-current-title,.tl-body .tl-v2-section-title,.tl-body .tl-v2-current-details,.tl-body .tl-v2-estimate,.tl-body .tl-v2-planned-time{font-family:var(--tl-font-family,system-ui)!important;line-height:var(--tl-text-line-height,1.5)!important}
+    .tl-body .task-title,.tl-body .task-title-rich,.tl-body .tl-v2-title,.tl-body .tl-v2-current-title,.tl-body .tl-v2-section-title,.tl-body .tl-v2-current-details,.tl-body .tl-v2-estimate,.tl-body .tl-v2-planned-time{font-family:var(--planner-font-family,var(--tl-font-family,system-ui))!important;line-height:var(--tl-text-line-height,1.5)!important}
     .tl-body[data-design="minimal"] .tl-v2-task,.tl-body[data-design="minimal"] .task{padding-block:var(--tl-row-space,10px)!important}
   `;
   designStyle.textContent+=`

@@ -65,5 +65,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(async date=>{const req=indexedDB.open('taskliner-v2-local');const db=await new Promise(resolve=>{req.onsuccess=()=>resolve(req.result)});const tx=db.transaction('bundles','readwrite'),store=tx.objectStore('bundles'),reqCursor=store.openCursor();reqCursor.onsuccess=()=>{const c=reqCursor.result;if(c){if(String(c.key).endsWith('\n'+date))c.delete();c.continue()}};await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=reject});db.close()},date);
  await page.reload();await $('#tlV2Current').filter({hasText:'Fixture previous sleep'}).waitFor({timeout:20000});
  assert.equal(writes.length,writeCount);console.log('PASS unfinished previous day remains accessible when today has no running task');
+ // Shared font overrides V2 titles in the book without erasing standalone preference.
+ await page.locator('.planner-panel[data-side=right] .planner-page-title').selectOption('display');
+ const bookFont=page.locator('.planner-panel[data-side=right] #bookFont');
+ await bookFont.selectOption('Noto Serif JP');
+ assert.match(await $('.tl-v2-current-title').evaluate(e=>getComputedStyle(e).fontFamily),/Noto Serif JP/);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('taskliner_font_family_v1')),'Zen Kurenaido');
+ await bookFont.selectOption('individual');
+ assert.match(await $('.tl-v2-current-title').evaluate(e=>getComputedStyle(e).fontFamily),/Zen Kurenaido/);
+ console.log('PASS shared book font overrides V2 title while preserving individual TaskLiner preference');
  assert.deepEqual(errors,[]);console.log('Browser fixture writes only:',writes);assert.ok(writes.every(f=>f.startsWith('09_taskchute/v2/')||f==='09_taskchute/web-section-names.json'));
  }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
