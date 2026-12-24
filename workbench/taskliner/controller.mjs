@@ -178,7 +178,26 @@ function createInstance(ownerDocument){
   }
   function taskLinkIcon(anchor){const svg=ownerDocument.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','18');svg.setAttribute('height','18');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');svg.setAttribute('stroke-linecap','round');svg.setAttribute('aria-hidden','true');const path=ownerDocument.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2');svg.append(path);anchor.replaceChildren(svg);anchor.style.display='inline-flex';anchor.style.alignItems='center';}
   function firstVisibleNextV2(tasks,runningID){return sectionGroupsV2(visibleTasksForSectionsV2(tasks.filter(task=>task.taskID!==runningID&&['todo','deferred'].includes(task.status)),v2HiddenSections),v2Settings?.sections||[]).flatMap(group=>group.tasks)[0]||null}
-  function renderV2(result){
+  const sectionNamesPath='09_taskchute/web-section-names.json';
+  let webSectionNames={},webSectionNamesNamespace='',webSectionNamesSHA=null;
+  function sectionNameURL(){const cfg=sync.config();return 'https://api.github.com/repos/'+cfg.repo+'/contents/'+sectionNamesPath}
+  function sectionNameHeaders(){return {Authorization:'Bearer '+sync.config().token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}
+  function sectionLabel(section){const name=webSectionNames[section.sectionID];return section.name+(name?'　'+name:'')}
+  async function loadWebSectionNames(){
+    const cfg=sync.config(),ns=JSON.stringify([cfg.repo,cfg.branch]);if(ns===webSectionNamesNamespace)return;
+    webSectionNames={};webSectionNamesSHA=null;if(!cfg.token)return;
+    const response=await fetch(sectionNameURL()+'?ref='+encodeURIComponent(cfg.branch),{headers:sectionNameHeaders(),cache:'no-store'});
+    if(response.status!==404){if(!response.ok)throw Error('表示名を取得できません');const file=await response.json();const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),x=>x.charCodeAt(0))));webSectionNames=Object.fromEntries(Object.entries(data.names||{}).filter(([id,name])=>typeof name==='string'));webSectionNamesSHA=file.sha}
+    webSectionNamesNamespace=ns;
+  }
+  const sectionEditor=ownerDocument.createElement('details');sectionEditor.id='tlWebSectionNames';sectionEditor.innerHTML='<summary>セクション表示名</summary><div data-section-names></div><button type="button">保存</button><p role="status"></p>';
+  $('tlV2SectionSettings').after(sectionEditor);
+  function renderSectionEditor(){
+    sectionEditor.hidden=selectedDataMode!=='v2';const container=sectionEditor.querySelector('[data-section-names]');if(container.contains(ownerDocument.activeElement)||sectionEditor.dataset.dirty==='true')return;
+    container.replaceChildren();for(const section of v2Settings?.sections||[]){const label=ownerDocument.createElement('label');label.textContent=section.name+' ';const input=ownerDocument.createElement('input');input.dataset.sectionId=section.sectionID;input.placeholder='任意の表示名';input.maxLength=80;input.value=webSectionNames[section.sectionID]||'';input.oninput=()=>sectionEditor.dataset.dirty='true';label.append(input);container.append(label)}
+  }
+  sectionEditor.querySelector('button').onclick=async()=>{const button=sectionEditor.querySelector('button'),status=sectionEditor.querySelector('p');button.disabled=true;try{const cfg=sync.config();if(!cfg.token)throw Error('GitHubトークンが必要です');await loadWebSectionNames();const names={...webSectionNames};for(const input of sectionEditor.querySelectorAll('input')){const name=input.value.trim();if(name)names[input.dataset.sectionId]=name;else delete names[input.dataset.sectionId]}const bytes=new TextEncoder().encode(JSON.stringify({names},null,2)+'\n');const response=await fetch(sectionNameURL(),{method:'PUT',headers:sectionNameHeaders(),body:JSON.stringify({message:'Update Web TaskLiner section display names',branch:cfg.branch,content:btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')),...(webSectionNamesSHA?{sha:webSectionNamesSHA}:{})})});if(!response.ok)throw Error('保存できませんでした。設定を再読み込みしてから再試行してください。');const saved=await response.json();webSectionNamesSHA=saved.content.sha;webSectionNames=names;sectionEditor.dataset.dirty='false';status.textContent='保存しました';const result=v2Session?.current();if(result?.daily)renderV2(result)}catch(error){status.textContent=error.message}finally{button.disabled=false}};
+  function renderV2(result){renderSectionEditor();
     v2Panel.querySelector('#tlV2Undo').disabled=!v2Undo||result.headSHA!==v2Undo.after.headSHA||result.dateKey!==v2Undo.after.dateKey;
     const list=v2Panel.querySelector('#tlV2Tasks'),form=v2Panel.querySelector('#tlV2Add'),current=v2Panel.querySelector('#tlV2Current'),addToggle=v2Panel.querySelector('#tlV2AddToggle');
     const ready=result.status!=='missing'&&Array.isArray(result.daily?.tasks);
@@ -194,7 +213,7 @@ function createInstance(ownerDocument){
     const visibleTasks=visibleTasksForSectionsV2(tasks.filter(task=>task.status!=='running'&&(!hideCompleted||task.status!=='completed')),v2HiddenSections);
     const groups=sectionGroupsV2(visibleTasks,v2Settings?.sections||[]);
     for(const group of groups){
-      const sectionHeader=ownerDocument.createElement('h3');sectionHeader.className='tl-v2-section-title';sectionHeader.dataset.sectionId=group.section.sectionID;sectionHeader.textContent=group.section.name;list.append(sectionHeader);
+      const sectionHeader=ownerDocument.createElement('h3');sectionHeader.className='tl-v2-section-title';sectionHeader.dataset.sectionId=group.section.sectionID;sectionHeader.textContent=sectionLabel(group.section);list.append(sectionHeader);
       for(const task of group.tasks){
       const index=tasks.indexOf(task);
       const row=ownerDocument.createElement('article');row.className=`tl-v2-task is-${task.status}`;row.dataset.taskId=task.taskID;
@@ -235,7 +254,7 @@ function createInstance(ownerDocument){
     const menu=v2Panel.querySelector('#tlV2FilterMenu');menu.replaceChildren();
     const heading=ownerDocument.createElement('strong');heading.textContent='表示する時間帯';menu.append(heading);
     for(const section of [...(v2Settings?.sections||[])].filter(item=>item.enabled).sort((a,b)=>a.displayOrder-b.displayOrder)){
-      const label=ownerDocument.createElement('label');label.className='tl-v2-section-filter';const input=ownerDocument.createElement('input');input.type='checkbox';input.checked=!v2HiddenSections.includes(section.sectionID);input.onchange=()=>{v2HiddenSections=input.checked?v2HiddenSections.filter(id=>id!==section.sectionID):[...new Set([...v2HiddenSections,section.sectionID])];storage.setItem('taskliner_v2_hidden_sections_v1',JSON.stringify(v2HiddenSections));const result=v2Session?.current();if(result)renderV2({status:'ready',...result,pendingOperations:v2Session.pending(v2Date()).length})};label.append(input,ownerDocument.createTextNode(section.name));menu.append(label);
+      const label=ownerDocument.createElement('label');label.className='tl-v2-section-filter';const input=ownerDocument.createElement('input');input.type='checkbox';input.checked=!v2HiddenSections.includes(section.sectionID);input.onchange=()=>{v2HiddenSections=input.checked?v2HiddenSections.filter(id=>id!==section.sectionID):[...new Set([...v2HiddenSections,section.sectionID])];storage.setItem('taskliner_v2_hidden_sections_v1',JSON.stringify(v2HiddenSections));const result=v2Session?.current();if(result)renderV2({status:'ready',...result,pendingOperations:v2Session.pending(v2Date()).length})};label.append(input,ownerDocument.createTextNode(sectionLabel(section)));menu.append(label);
     }
     const all=ownerDocument.createElement('button');all.type='button';all.textContent='すべて表示';all.onclick=()=>{v2HiddenSections=[];storage.setItem('taskliner_v2_hidden_sections_v1','[]');const result=v2Session?.current();if(result)renderV2({status:'ready',...result,pendingOperations:v2Session.pending(v2Date()).length})};menu.append(all);
   }
@@ -304,7 +323,7 @@ function createInstance(ownerDocument){
     if(v2Loading)return;v2Loading=true;v2Error=null;v2Message('');loadStage('共有設定取得中…');
     try{const date=v2Date(),repository=v2Repository();v2Session=createDailySessionV2({repository,storage,now:()=>new Date()});let settingsFile=await repository.readSettings();if(!settingsFile.text)throw new Error('共有時間帯設定がありません。先にGitHubからPullしてください。');let decoded=decodeSettingsV2(settingsFile.text),migration=migrateTimeSectionsSettingsV2(decoded);
       if(migration.changed){try{await repository.commitV2Changes({expectedHead:settingsFile.headSHA,files:{[settingsFile.path]:encodeSettingsV2(migration.settings)}})}catch(error){settingsFile=await repository.readSettings();decoded=settingsFile.text?decodeSettingsV2(settingsFile.text):null;if(decoded?.timeSectionsVersion!==1)throw error}}
-      settingsFile=await repository.readSettings();v2Settings=decodeSettingsV2(settingsFile.text);
+      settingsFile=await repository.readSettings();v2Settings=decodeSettingsV2(settingsFile.text);try{await loadWebSectionNames()}catch(error){sectionEditor.querySelector('p').textContent=error.message}
       loadStage('今日のデータ取得中…');let result=await v2Session.load(date);
       if(!v2InitialPull&&date===globalThis.TaskLinerDate.operationalDayKey(new Date(),4)){
         const previous=new Date(date+'T00:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);
@@ -351,7 +370,7 @@ function createInstance(ownerDocument){
     v2Message('直前の操作を元に戻しました。');
   },{remember:false});
   async function applyDataMode(mode,{persist=true}={}){
-    selectedDataMode=mode==='v2'?'v2':'v1';$('tlDataMode').value=selectedDataMode;$('tlV2SectionSettings').hidden=selectedDataMode!=='v2';
+    selectedDataMode=mode==='v2'?'v2':'v1';$('tlDataMode').value=selectedDataMode;$('tlV2SectionSettings').hidden=selectedDataMode!=='v2';sectionEditor.hidden=selectedDataMode!=='v2';
     if(persist)storage.setItem('taskliner_data_mode_v1',selectedDataMode);
     const isV2=selectedDataMode==='v2';body.dataset.dataMode=selectedDataMode;root.querySelector('.tl-scroll').hidden=isV2;v2Panel.hidden=!isV2;
     if(isV2){await refreshV2();if(v2Error||!sync.config().token)return;if(!v2InitialPull){v2InitialPull=true;const needsMorning=v2Date()===tokyoMorningDate()&&!morningPreparedV2(v2Session?.current()?.daily,v2Date());if(needsMorning){setTimeout(()=>{void prepareV2Morning()},1000)}else void syncV2(false).catch(()=>{})}}else{scroll.scrollTop=rememberedScrollTop;app.refresh()}
