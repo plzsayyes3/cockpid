@@ -30,6 +30,9 @@ function createPlanner(ownerDocument){
   }
   for(const id of ['tasks','calendar','inboxDaily']){const button=indexButtons.querySelector('[data-page="'+id+'"]');if(button)indexButtons.insertBefore(button,other)}
   const menuStyle=ownerDocument.createElement('style');menuStyle.textContent='.planner-other{flex:0 0 auto;min-width:0}.planner-other summary{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;background:#d8d3c6;border-radius:0 5px 5px 0;font-size:10px;list-style:none}.planner-other summary::-webkit-details-marker{display:none}.planner-other button{margin-top:3px}.planner-index .index-label{white-space:normal;text-align:center}';root.append(menuStyle);
+  const pageTitles=new Map();
+  for(const panel of panels){const side=panel.dataset.side;const select=ownerDocument.createElement('select');select.className='planner-page-title';select.setAttribute('aria-label',side==='tasks'?'左ページの機能':'右ページの機能');for(const page of layout.pages.filter(p=>side==='tasks'?p.id==='tasks':p.id!=='tasks')){const option=ownerDocument.createElement('option');option.value=page.id;option.textContent=page.id==='tasks'?'TaskLiner':page.label;select.append(option)}select.onchange=()=>switchIndex(select.value);panel.prepend(select);pageTitles.set(side,select)}
+  const titleStyle=ownerDocument.createElement('style');titleStyle.textContent='.planner-panel:not(.collapsed):not(.index-external){display:flex;flex-direction:column}.planner-panel:not(.collapsed)>.page-content{flex:1;min-height:0;height:auto}.planner-page-title{flex:0 0 auto;width:100%;min-height:30px;border:0;border-bottom:1px solid #d2cbbd;background:#f8f6ef;color:inherit;font:inherit;padding:4px 8px}.planner-panel.collapsed>.planner-page-title{display:none}';root.append(titleStyle);
   book.append(rail);
   const daily=createNotebook($('memo'));let taskliner=null,visible=false,focus='tasks',composing=false,pendingFocus=null,pendingIndex=null,indexed=false,indexTab='write',desktopMemoMode='write';
   try{focus=localStorage.getItem('cockpid.planner.focus.v1')==='memo'?'memo':'tasks'}catch{}
@@ -45,7 +48,7 @@ function createPlanner(ownerDocument){
     
     const next=layout.page(id).id;
     if(composing||daily.isComposing()){pendingIndex=next;(root.activeElement?.shadowRoot?.activeElement||root.activeElement)?.blur();return}
-    indexTab=next;if(!spQuery.matches){const page=layout.page(next);if(page.side==='tasks'){focus='tasks'}else{focus='memo';if(page.side==='memo')desktopMemoMode=next}}try{localStorage.setItem('cockpid.planner.sp-page.v1',next)}catch{}draw();
+    indexTab=next;if(next!=='tasks')pageTitles.get('memo').value=next;if(!spQuery.matches){const page=layout.page(next);if(page.side==='tasks'){focus='tasks'}else{focus='memo';if(page.side==='memo')desktopMemoMode=next}}try{localStorage.setItem('cockpid.planner.sp-page.v1',next)}catch{}draw();
   }
   function ensureTaskliner(){if(taskliner?.element.parentNode!==$('tasks'))taskliner=mountTaskliner($('tasks'),{mode:'planner'})}
   function drawIndex(){
@@ -63,6 +66,7 @@ function createPlanner(ownerDocument){
     taskliner?.setVisible(visible&&page.side==='tasks');daily.setVisible(visible&&page.side==='memo');
   }
   function draw(){
+    pageTitles.get('memo').value=indexTab==='tasks'?desktopMemoMode:indexTab;
     if(spQuery.matches){
       if(!indexed){desktopMemoMode=daily.getMode();indexed=true}
       drawIndex();return;
