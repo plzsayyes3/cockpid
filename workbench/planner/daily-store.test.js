@@ -51,3 +51,8 @@ test('discard reload invalidates an old autosave queued while reload is in fligh
  assert.equal(f.remote.get(r.date).text,'external newer text');assert.equal(r.text,'external newer text');assert.equal(r.dirty,false);
  assert.equal(f.requests.filter(req=>req.method==='PUT').length,0);
 });
+test('two panes saving the same revision issue one PUT',async()=>{
+ const f=fixture(),s=f.create(),r=s.get('2026-11-14');await s.load(r);s.edit(r,'same revision');
+ let release;f.gate(new Promise(resolve=>release=resolve));const first=s.save(r),second=s.save(r);release();await Promise.all([first,second]);
+ assert.equal(f.requests.filter(req=>req.method==='PUT').length,1);assert.equal(r.dirty,false);
+});

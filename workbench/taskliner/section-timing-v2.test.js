@@ -90,3 +90,10 @@ test('daily migration only moves eligible tasks and overdue policy is optional a
   assert.equal(lateNight.daily.tasks[0].sectionID, sectionIDs[2]);
 });
 
+
+test('Web preserves valid manually chosen section during refresh, unless explicit overdue policy moves it',()=>{
+ const sections=defaultSectionsV2();const daily={tasks:[{taskID:'manual',status:'todo',plannedTime:'08:00',sectionID:sectionIDs[1]}]};
+ assert.equal(applyTimeSectionsToDailyV2(daily,{sections,now:'10:00',preserveAssignedSections:true}).daily.tasks[0].sectionID,sectionIDs[1]);
+ assert.equal(applyTimeSectionsToDailyV2(daily,{sections,now:'20:00',preserveAssignedSections:true,movePastTasks:true,isCurrentOperationalDay:true}).daily.tasks[0].sectionID,sectionIDs[2]);
+ assert.equal(applyTimeSectionsToDailyV2(daily,{sections,now:'10:00',preserveAssignedSections:true,initialMigration:true}).daily.tasks[0].sectionID,sectionIDs[0]);
+});

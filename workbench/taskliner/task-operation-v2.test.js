@@ -161,3 +161,13 @@ test('completion and interruption across 04:00 retain original execution day and
  assert.equal((await executeTaskOperationV2(finish)).alreadyApplied,true);
  assert.equal(repository.commits,2);
 });
+
+test('a replayed or specified start cannot overlap an already recorded execution',async()=>{
+ const repository=memoryRepository(),path=`09_taskchute/v2/daily/${date}.json`,nextID='0bf182b8-0955-48c7-89dc-2e813c77287b';
+ const initial=JSON.parse(repository.contents[path]);initial.tasks.push({taskID:nextID,title:'次のタスク',sectionID,estimateMinutes:5,orderKey:'a1',status:'todo'});repository.contents[path]=encodeDailyV2(initial);
+ await executeTaskOperationV2({repository,dateKey:date,taskID,kind:'started',occurredAt:'2026-12-19T09:00:00+09:00',operationID:'16ce4ad4-da14-4c17-91dc-4eb990de8af1',eventID:'4807baa6-2ea2-4f95-b642-fd2aa00e59ed',executionID});
+ await executeTaskOperationV2({repository,dateKey:date,taskID,kind:'completed',occurredAt:'2026-12-19T09:12:00+09:00',operationID:'80a39dd0-e47f-42ed-9987-8622b2064114',eventID:'c0880805-4b5a-4211-9324-44c87a2a2c88'});
+ const args={repository,dateKey:date,taskID:nextID,kind:'started',operationID:'6cb3dc13-a304-4bf8-95fc-a0b0bb0e8440',eventID:'529e7891-fb99-4230-b02b-2a739b0a4a94',executionID:'08d920b1-070b-4af3-a3b8-8fa57fbfffd2'};
+ await assert.rejects(executeTaskOperationV2({...args,occurredAt:'2026-12-19T09:11:00+09:00'}),/overlap/i);assert.equal(repository.commits,2);
+ await executeTaskOperationV2({...args,occurredAt:'2026-12-19T09:12:00+09:00'});assert.equal(repository.commits,3);
+});

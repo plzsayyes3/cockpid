@@ -1,4 +1,4 @@
-import './daily-store.js';
+import './daily-store.js?v=20261224-task-guard2';
 import '../taskliner/taskliner-date.js';
 import '../taskliner/github-client.js';
 

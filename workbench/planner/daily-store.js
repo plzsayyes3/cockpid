@@ -63,7 +63,7 @@
      const text=record.text,revision=record.revision,epoch=record.epoch;
      return enqueue(record,async()=>{
        // A discard reload supersedes snapshots captured before it completed.
-       if(record.epoch!==epoch)return record;
+       if(record.epoch!==epoch||(!record.dirty&&record.revision===revision))return record;
        record.status='saving';record.error='';emit(record);
        try{
          if(!allowEmpty&&!text.trim()&&record.baseText.trim())throw error('Dailyの全文が空です。空にして保存する場合は保存ボタンから確認してください。','DAILY_EMPTY');

@@ -19,14 +19,14 @@ import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-p
 import appMarkup from './app-markup.mjs?v=20261220-parity';
 import viewMarkup from './view-markup.mjs?v=20261223-minimal-controls';
 import {createDailyRepositoryV2} from './daily-repository-v2.js?v=20261223-force-pull';
-import {createDailySessionV2} from './daily-session-v2.js?v=20261223-cross-day';
+import {createDailySessionV2} from './daily-session-v2.js?v=20261224-task-guard2';
 import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261223-force-pull';
 import {createTemplateStoreV2} from './template-store-v2.js';
 import {generateDueRepeatsV2} from './repeat-v2.js?v=20261223-time-sections';
 import {tokyoMorningDate,morningPreparedV2,prepareMorningV2} from './morning-preparation-v2.js?v=20261223-time-sections';
 import {decodeSettingsV2,encodeSettingsV2} from './settings-v2.js?v=20261223-time-sections';
-import {assignTaskSectionV2,migrateTimeSectionsSettingsV2} from './section-timing-v2.js?v=20261223-time-sections';
-import {executionStartAtV2,estimatedCompletionAtV2,formatTokyoDateTimeLocalV2,validateSpecifiedEndTimeV2,sectionGroupsV2,visibleTasksForSectionsV2} from './v2-ui-logic.js?v=20261223-time-sections';
+import {assignTaskSectionV2,migrateTimeSectionsSettingsV2} from './section-timing-v2.js?v=20261224-task-guard2';
+import {executionStartAtV2,estimatedCompletionAtV2,formatTokyoDateTimeLocalV2,validateSpecifiedEndTimeV2,sectionGroupsV2,visibleTasksForSectionsV2,operationalTimeOrderV2,reorderVisibleTaskIDsV2,previousExecutionEndV2,validateSpecifiedStartTimeV2} from './v2-ui-logic.js?v=20261224-task-guard2';
 
 let instance;
 export function mount(container,{mode='normal'}={}){
@@ -178,27 +178,30 @@ function createInstance(ownerDocument){
   }
   function taskLinkIcon(anchor){const svg=ownerDocument.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','18');svg.setAttribute('height','18');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');svg.setAttribute('stroke-linecap','round');svg.setAttribute('aria-hidden','true');const path=ownerDocument.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2');svg.append(path);anchor.replaceChildren(svg);anchor.style.display='inline-flex';anchor.style.alignItems='center';}
   let v2ReorderMode=false,v2TimeOrder=storage.getItem('taskliner_v2_time_order_v1')==='1';
-  function displayOrderV2(tasks){return v2TimeOrder?[...tasks].sort((a,b)=>{const key=t=>t.startedAt?new Date(t.startedAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}):t.plannedTime||'99:99';return key(a).localeCompare(key(b))||a.orderKey.localeCompare(b.orderKey)}):tasks}
+  function displayOrderV2(tasks){return v2TimeOrder?operationalTimeOrderV2(tasks):tasks}
   function firstVisibleNextV2(tasks,runningID){return sectionGroupsV2(displayOrderV2(visibleTasksForSectionsV2(tasks.filter(task=>task.taskID!==runningID&&['todo','deferred'].includes(task.status)),v2HiddenSections)),v2Settings?.sections||[]).flatMap(group=>group.tasks)[0]||null}
   const sectionNamesPath='09_taskchute/web-section-names.json';
   let webSectionNames={},webSectionNamesNamespace='',webSectionNamesSHA=null;
   function sectionNameURL(){const cfg=sync.config();return 'https://api.github.com/repos/'+cfg.repo+'/contents/'+sectionNamesPath}
   function sectionNameHeaders(){return {Authorization:'Bearer '+sync.config().token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}
   function sectionLabel(section){const name=webSectionNames[section.sectionID];return section.name+(name?'　'+name:'')}
-  async function loadWebSectionNames(){
-    const cfg=sync.config(),ns=JSON.stringify([cfg.repo,cfg.branch]);if(ns===webSectionNamesNamespace)return;
-    webSectionNames={};webSectionNamesSHA=null;if(!cfg.token)return;
-    const response=await fetch(sectionNameURL()+'?ref='+encodeURIComponent(cfg.branch),{headers:sectionNameHeaders(),cache:'no-store'});
-    if(response.status!==404){if(!response.ok)throw Error('表示名を取得できません');const file=await response.json();const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),x=>x.charCodeAt(0))));webSectionNames=Object.fromEntries(Object.entries(data.names||{}).filter(([id,name])=>typeof name==='string'));webSectionNamesSHA=file.sha}
-    webSectionNamesNamespace=ns;
+  async function loadWebSectionNames({force=false}={}){
+    const cfg=sync.config(),ns=JSON.stringify([cfg.repo,cfg.branch]);if(ns===webSectionNamesNamespace&&!force)return;
+    if(ns!==webSectionNamesNamespace){webSectionNames={};webSectionNamesSHA=null;webSectionNamesNamespace='';}
+    if(!cfg.token)return;
+    const response=await request(sectionNameURL()+'?ref='+encodeURIComponent(cfg.branch),{headers:sectionNameHeaders(),cache:'no-store'});
+    let names={},sha=null;
+    if(response.status!==404){if(!response.ok)throw Error('表示名を取得できません');const file=await response.json();const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),x=>x.charCodeAt(0))));names=Object.fromEntries(Object.entries(data.names||{}).filter(([id,name])=>typeof name==='string'));sha=file.sha}
+    webSectionNames=names;webSectionNamesSHA=sha;webSectionNamesNamespace=ns;
   }
-  const sectionEditor=ownerDocument.createElement('details');sectionEditor.id='tlWebSectionNames';sectionEditor.innerHTML='<summary>セクション表示名</summary><div data-section-names></div><button type="button">保存</button><p role="status"></p>';
+  const sectionEditor=ownerDocument.createElement('details');sectionEditor.id='tlWebSectionNames';sectionEditor.innerHTML='<summary>セクション表示名</summary><div data-section-names></div><button type="button" data-save>保存</button><button type="button" data-reload>再読込</button><p role="status"></p>';
   $('tlV2SectionSettings').after(sectionEditor);
+  sectionEditor.querySelector('[data-reload]').onclick=async()=>{const status=sectionEditor.querySelector('p');if(sectionEditor.dataset.dirty==='true'&&!window.confirm('未保存の表示名を破棄してGitHubから読み直しますか？'))return;try{await loadWebSectionNames({force:true});sectionEditor.dataset.dirty='false';status.textContent='最新の表示名を読み込みました';const result=v2Session?.current();if(result?.daily)renderV2(result);else renderSectionEditor()}catch(error){status.textContent=error.message}};
   function renderSectionEditor(){
     sectionEditor.hidden=selectedDataMode!=='v2';const container=sectionEditor.querySelector('[data-section-names]');if(container.contains(ownerDocument.activeElement)||sectionEditor.dataset.dirty==='true')return;
     container.replaceChildren();for(const section of v2Settings?.sections||[]){const label=ownerDocument.createElement('label');label.textContent=section.name+' ';const input=ownerDocument.createElement('input');input.dataset.sectionId=section.sectionID;input.placeholder='任意の表示名';input.maxLength=80;input.value=webSectionNames[section.sectionID]||'';input.oninput=()=>sectionEditor.dataset.dirty='true';label.append(input);container.append(label)}
   }
-  sectionEditor.querySelector('button').onclick=async()=>{const button=sectionEditor.querySelector('button'),status=sectionEditor.querySelector('p');button.disabled=true;try{const cfg=sync.config();if(!cfg.token)throw Error('GitHubトークンが必要です');await loadWebSectionNames();const names={...webSectionNames};for(const input of sectionEditor.querySelectorAll('input')){const name=input.value.trim();if(name)names[input.dataset.sectionId]=name;else delete names[input.dataset.sectionId]}const bytes=new TextEncoder().encode(JSON.stringify({names},null,2)+'\n');const response=await fetch(sectionNameURL(),{method:'PUT',headers:sectionNameHeaders(),body:JSON.stringify({message:'Update Web TaskLiner section display names',branch:cfg.branch,content:btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')),...(webSectionNamesSHA?{sha:webSectionNamesSHA}:{})})});if(!response.ok)throw Error('保存できませんでした。設定を再読み込みしてから再試行してください。');const saved=await response.json();webSectionNamesSHA=saved.content.sha;webSectionNames=names;sectionEditor.dataset.dirty='false';status.textContent='保存しました';const result=v2Session?.current();if(result?.daily)renderV2(result)}catch(error){status.textContent=error.message}finally{button.disabled=false}};
+  sectionEditor.querySelector('[data-save]').onclick=async()=>{const button=sectionEditor.querySelector('[data-save]'),status=sectionEditor.querySelector('p');button.disabled=true;try{const cfg=sync.config();if(!cfg.token)throw Error('GitHubトークンが必要です');await loadWebSectionNames();const names={...webSectionNames};for(const input of sectionEditor.querySelectorAll('input')){const name=input.value.trim();if(name)names[input.dataset.sectionId]=name;else delete names[input.dataset.sectionId]}const bytes=new TextEncoder().encode(JSON.stringify({names},null,2)+'\n');const response=await request(sectionNameURL(),{method:'PUT',headers:sectionNameHeaders(),body:JSON.stringify({message:'Update Web TaskLiner section display names',branch:cfg.branch,content:btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')),...(webSectionNamesSHA?{sha:webSectionNamesSHA}:{})})});if(!response.ok)throw Error('保存できませんでした。設定を再読み込みしてから再試行してください。');const saved=await response.json();webSectionNamesSHA=saved.content.sha;webSectionNames=names;sectionEditor.dataset.dirty='false';status.textContent='保存しました';const result=v2Session?.current();if(result?.daily)renderV2(result)}catch(error){status.textContent=error.message}finally{button.disabled=false}};
   function renderV2(result){renderSectionEditor();
     v2Panel.querySelector('#tlV2Undo').disabled=!v2Undo||result.headSHA!==v2Undo.after.headSHA||result.dateKey!==v2Undo.after.dateKey;
     const list=v2Panel.querySelector('#tlV2Tasks'),form=v2Panel.querySelector('#tlV2Add'),current=v2Panel.querySelector('#tlV2Current'),addToggle=v2Panel.querySelector('#tlV2AddToggle');
@@ -217,7 +220,7 @@ function createInstance(ownerDocument){
     for(const group of groups){
       const sectionHeader=ownerDocument.createElement('h3');sectionHeader.className='tl-v2-section-title';sectionHeader.dataset.sectionId=group.section.sectionID;sectionHeader.textContent=sectionLabel(group.section);list.append(sectionHeader);
       for(const task of group.tasks){
-      const index=tasks.indexOf(task);
+      const index=group.tasks.indexOf(task);
       const row=ownerDocument.createElement('article');row.className=`tl-v2-task is-${task.status}`;row.dataset.taskId=task.taskID;
       const main=ownerDocument.createElement('div');main.className='tl-v2-row-main';
       const name=ownerDocument.createElement('div');name.className='tl-v2-name';
@@ -236,8 +239,8 @@ function createInstance(ownerDocument){
       const save=ownerDocument.createElement('button');save.type='button';save.textContent='保存';save.onclick=()=>v2Action(async()=>{const titleValue=editor.value.trim(),linkURL=linkInput.value.trim();if(!titleValue)throw new Error('タスク名を入力してください。');if(!Number.isInteger(Number(estimate.value))||Number(estimate.value)<0||Number(estimate.value)>1440)throw new Error('見積もりは0〜1440分で入力してください。');let link;if(linkURL){let parsed;try{parsed=new URL(linkURL)}catch{throw new Error('リンクURLの形式を確認してください。')}if(!parsed.protocol||parsed.protocol==='javascript:')throw new Error('このリンク形式は保存できません。');link={url:linkURL,label:task.link?.label||parsed.hostname}}const planned=plannedTime.value||undefined,assignment=assignTaskSectionV2({...task,plannedTime:planned},v2Settings.sections,new Date());await v2Session.update(result.dateKey,task.taskID,{title:titleValue,estimateMinutes:Number(estimate.value),plannedTime:planned,sectionID:assignment.sectionID,link});await refreshV2()});
       const start=ownerDocument.createElement('button');start.type='button';start.className='tl-v2-start';start.textContent=task.status==='deferred'&&task.activeExecutionID?'再開':'▶';start.setAttribute('aria-label',task.status==='deferred'&&task.activeExecutionID?'タスクを再開':'タスクを開始');
       start.disabled=Boolean(running);start.onclick=()=>performV2(task,task.status==='deferred'&&task.activeExecutionID?'resumed':'started');
-      const up=ownerDocument.createElement('button');up.type='button';up.textContent='↑';up.setAttribute('aria-label','上へ');up.disabled=index===0||task.status==='running';up.onclick=()=>reorderV2(tasks,index,index-1,result.dateKey);
-      const down=ownerDocument.createElement('button');down.type='button';down.textContent='↓';down.setAttribute('aria-label','下へ');down.disabled=index===tasks.length-1||task.status==='running';down.onclick=()=>reorderV2(tasks,index,index+1,result.dateKey);
+      const up=ownerDocument.createElement('button');up.type='button';up.textContent='↑';up.setAttribute('aria-label','上へ');up.disabled=index===0||task.status==='running';up.onclick=()=>reorderV2(tasks,group.tasks,task.taskID,-1,result.dateKey);
+      const down=ownerDocument.createElement('button');down.type='button';down.textContent='↓';down.setAttribute('aria-label','下へ');down.disabled=index===group.tasks.length-1||task.status==='running';down.onclick=()=>reorderV2(tasks,group.tasks,task.taskID,1,result.dateKey);
       const remove=ownerDocument.createElement('button');remove.type='button';remove.textContent='削除';remove.disabled=task.status==='running';remove.onclick=()=>v2Action(async()=>{if(!window.confirm(`「${task.title}」を削除しますか？`))return;await v2Session.remove(result.dateKey,task.taskID);await refreshV2()});
       const repeat=ownerDocument.createElement('button');repeat.type='button';repeat.textContent='Repeat作成';repeat.onclick=()=>createRepeatFromTaskV2(task);
       const completeWithoutTime=ownerDocument.createElement('button');completeWithoutTime.type='button';completeWithoutTime.textContent='時間を記録せずに完了';completeWithoutTime.disabled=task.status==='deferred'&&Boolean(task.activeExecutionID);completeWithoutTime.onclick=()=>performV2(task,'completed_without_time');
@@ -245,11 +248,11 @@ function createInstance(ownerDocument){
       const orderControls=ownerDocument.createElement('div');orderControls.className='tl-v2-order-actions';orderControls.append(up,down);
       const editFields=ownerDocument.createElement('div');editFields.className='tl-v2-edit-fields';editFields.append(editor,estimate,plannedTime,linkInput,save);
       const taskActions=ownerDocument.createElement('div');taskActions.className='tl-v2-more-actions';
-      const previousEnd=(result.executionLog?.events||[]).filter(event=>['completed','paused','ended','interrupted'].includes(event.kind)&&Number.isFinite(Date.parse(event.occurredAt))&&Date.parse(event.occurredAt)<=Date.now()).sort((left,right)=>Date.parse(left.occurredAt)-Date.parse(right.occurredAt)).at(-1)?.occurredAt||'',previousEndMs=Date.parse(previousEnd),runningStart=running?executionStartAtV2(running,result.executionLog):null,previousWouldPrecedeRunning=Boolean(running)&&(runningStart===null||!Number.isFinite(previousEndMs)||previousEndMs<=runningStart);
+      const previousEnd=previousExecutionEndV2(result.executionLog),previousEndMs=Date.parse(previousEnd),runningStart=running?executionStartAtV2(running,result.executionLog):null,previousWouldPrecedeRunning=Boolean(running)&&(runningStart===null||!Number.isFinite(previousEndMs)||previousEndMs<=runningStart);
       const previousStart=ownerDocument.createElement('button');previousStart.type='button';previousStart.textContent='前のタスクの終了時刻から開始';previousStart.title=!previousEnd?'直近の終了時刻がありません':previousWouldPrecedeRunning?'前回時刻が実行中タスクの開始時刻より前です':running?'実行中タスクを前回時刻に終了して開始':'直近の終了時刻から開始';previousStart.disabled=Boolean(running)||!previousEnd||previousWouldPrecedeRunning||globalThis.TaskLinerDate.operationalDayKey(new Date(previousEnd),4)!==result.dateKey;previousStart.onclick=()=>startFromPreviousV2(task,previousEnd,running);
-      const customStart=ownerDocument.createElement('button');customStart.type='button';customStart.textContent='開始時刻を指定';customStart.disabled=Boolean(running);customStart.onclick=()=>{const value=window.prompt('開始日時（日本時間 YYYY-MM-DDTHH:mm）',formatTokyoDateTimeLocalV2(new Date()));if(value===null)return;const at=new Date(value+'+09:00');if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)||!Number.isFinite(at.valueOf())||at.valueOf()>Date.now()||globalThis.TaskLinerDate.operationalDayKey(at,4)!==result.dateKey||(Number.isFinite(previousEndMs)&&at.valueOf()<previousEndMs)){v2Message('前の終了時刻以降、現在時刻以前の表示運用日内の日時を指定してください。');return}void startFromPreviousV2(task,at.toISOString(),null)};
-      taskActions.append(orderControls,...(task.status==='completed'?[]:[previousStart,customStart,completeWithoutTime]),remove,repeat);
-      actions.append(editFields,taskActions);main.append(name,estimateLabel);main.append(task.status==='completed'?statusMark:start,handle);row.append(main,actions);list.append(row);
+      const customStart=ownerDocument.createElement('button');customStart.type='button';customStart.textContent='開始時刻を指定';customStart.disabled=Boolean(running);customStart.onclick=()=>{const value=window.prompt('開始日時（日本時間 YYYY-MM-DDTHH:mm）',formatTokyoDateTimeLocalV2(new Date()));if(value===null)return;const validation=validateSpecifiedStartTimeV2(value,result.dateKey,result.executionLog);if(!validation.ok){v2Message(validation.message);return}void startFromPreviousV2(task,validation.at.toISOString(),null)};
+      taskActions.append(...(task.status==='completed'?[]:[previousStart,customStart,completeWithoutTime]),remove,repeat);
+      actions.append(editFields,taskActions);main.append(name,estimateLabel);main.append(task.status==='completed'?statusMark:start,handle);row.append(main,orderControls,actions);list.append(row);
       }
     }
   }
@@ -283,7 +286,7 @@ function createInstance(ownerDocument){
     if(catalog.repeats.some(item=>item.enabled&&item.masterID===masterID&&JSON.stringify(item.schedule)===JSON.stringify(schedule)))throw new Error('同じMaster・曜日のRepeatがすでにあります。');
     await catalogStore.saveMasterAndRepeat(master,repeat);v2Message(`「${task.title}」の${frequency} Repeatを保存しました。`)
   });}
-  function reorderV2(tasks,from,to,dateKey){if(to<0||to>=tasks.length)return;const order=tasks.map(task=>task.taskID),[moved]=order.splice(from,1);order.splice(to,0,moved);v2Action(async()=>{await v2Session.reorder(dateKey,order);await refreshV2()})}
+  function reorderV2(tasks,group,taskID,direction,dateKey){const order=reorderVisibleTaskIDsV2(tasks,group,taskID,direction);if(!order)return;v2Action(async()=>{await v2Session.reorder(dateKey,order);await refreshV2()})}
   async function prepareV2Morning(){
     const date=tokyoMorningDate(), session=v2Session;
     if(!date||!sync.config().token||v2Error||selectedDataMode!=='v2'||v2Date()!==date||v2MorningRunning||v2Busy||v2Syncing||v2Loading||!session||morningPreparedV2(session.current()?.daily,date))return;
@@ -343,7 +346,7 @@ function createInstance(ownerDocument){
       }
       if(date!==v2Date())throw new Error('日付が変わったため表示を更新しませんでした。');
       const now=new Date(),today=globalThis.TaskLinerDate.operationalDayKey(now,4);
-      if(result.status==='ready'&&date===today){loadStage('時間帯調整中…');await v2Session.applyTimeSections(date,{sections:v2Settings.sections,now,movePastTasks:v2Settings.movePastTasksToCurrentSection,isCurrentOperationalDay:true});result=v2Session.current()}
+      if(result.status==='ready'&&date===today){loadStage('時間帯調整中…');await v2Session.applyTimeSections(date,{sections:v2Settings.sections,now,movePastTasks:v2Settings.movePastTasksToCurrentSection,isCurrentOperationalDay:true,preserveAssignedSections:true});result=v2Session.current()}
       await updateV2Status();$('tlV2MovePast').checked=v2Settings.movePastTasksToCurrentSection;renderV2(result);
     }catch(error){v2Error=error;const existing=v2Session?.current();if(!existing||existing.dateKey!==v2Date()){v2Panel.querySelector('#tlV2Current').hidden=true;v2Panel.querySelector('#tlV2Tasks').replaceChildren();v2Panel.querySelector('#tlV2Add').hidden=true;v2Panel.querySelector('#tlV2AddToggle').hidden=false;v2Panel.querySelector('#tlV2AddToggle').disabled=true;v2Panel.querySelector('#tlV2AddToggle').title='日次データの読み込みに失敗しました'}v2Message(`読み込めませんでした。端末の記録は保持されています。${error.message}`)}finally{v2Loading=false;v2LoadStage='';refreshStatus();scheduleV2Sync()}
   }
@@ -604,6 +607,7 @@ function createInstance(ownerDocument){
     finally{v2Busy=false;body.inert=false;refreshStatus();scheduleV2Sync()}
   });$('tlRestoreBackup').onclick=perform(restoreRecoveryBackup);
   const menu=$('tlMenu'),toggle=$('tlMenuToggle');
+  const menuClose=ownerDocument.createElement('button');menuClose.type='button';menuClose.className='tl-menu-close';menuClose.textContent='設定を閉じる';menuClose.onclick=()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false')};menu.prepend(menuClose);
   const settingsTabs=[...menu.querySelectorAll('[data-settings-tab]')],settingsTabKey='taskliner_settings_tab_v1';
   function selectSettingsTab(id,focus=false){if(!settingsTabs.some(tab=>tab.dataset.settingsTab===id))id='appearance';for(const tab of settingsTabs){const active=tab.dataset.settingsTab===id;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;$(tab.getAttribute('aria-controls')).hidden=!active;if(active&&focus)tab.focus()}try{storage.setItem(settingsTabKey,id)}catch{}}
   for(const [index,tab] of settingsTabs.entries()){tab.onclick=()=>selectSettingsTab(tab.dataset.settingsTab);tab.onkeydown=event=>{const next=event.key==='ArrowRight'?(index+1)%settingsTabs.length:event.key==='ArrowLeft'?(index+settingsTabs.length-1)%settingsTabs.length:event.key==='Home'?0:event.key==='End'?settingsTabs.length-1:-1;if(next>=0){event.preventDefault();selectSettingsTab(settingsTabs[next].dataset.settingsTab,true)}}}
@@ -658,7 +662,7 @@ function createInstance(ownerDocument){
   designSelect.addEventListener('change',()=>{applyDesign();if(v2Session?.current())renderV2(v2Session.current());else app?.refresh()});
   const designStyle=ownerDocument.createElement('style');
   designStyle.textContent=`
-    .tl-menu .tl-settings-tabs{position:sticky;top:-16px;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--panel);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+    .tl-menu .tl-menu-close{display:block;margin:0 0 8px auto;border:0;background:transparent;color:inherit;cursor:pointer;padding:6px;font:inherit}.tl-menu .tl-settings-tabs{position:sticky;top:-16px;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--panel);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
     .tl-menu .tl-settings-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 2px;min-width:0;white-space:nowrap}
     .tl-menu .tl-settings-tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--accent);font-weight:700}
     .tl-menu .tl-settings-panel[hidden]{display:none!important}
@@ -827,6 +831,7 @@ function createInstance(ownerDocument){
   `;
   designStyle.textContent+=`
     .tl-body:not([data-v2-reorder="true"]) .tl-v2-order-actions{display:none!important}
+    .tl-body[data-v2-reorder="true"] .tl-v2-order-actions{grid-column:1/-1;justify-content:flex-end;padding:2px 6px}.tl-v2-order-actions button:disabled{opacity:.45;cursor:not-allowed}
     .tl-v2-list-tools button[aria-pressed="true"]{color:#386b59!important;background:rgba(56,107,89,.12)!important}
     .tl-v2-list-tools #tlV2ReorderMode svg,.tl-v2-list-tools #tlV2SortMode svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   `;

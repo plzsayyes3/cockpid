@@ -72,6 +72,16 @@ export async function executeTaskOperationV2({
     return { alreadyApplied: true, committed: false, commitSHA: snapshot.headSHA, daily, executionLog };
   }
 
+  // Revalidate against the latest local/remote snapshot, not only the menu's old view.
+  // Equal timestamps allow the ordinary finish-and-start handoff.
+  if (['started','resumed'].includes(kind)) {
+    const latest=Math.max(-Infinity,...executionLog.events.filter(event=>event.assignmentStatus==='confirmed'&&event.kind!=='completed_without_time').map(event=>Date.parse(event.occurredAt)));
+    if (Date.parse(occurredAt)<latest) throw new Error('Execution time overlap: start must not precede the latest recorded execution event');
+  }
+  if (['completed','paused','cancelled'].includes(kind)&&task.activeExecutionID) {
+    const latest=Math.max(Date.parse(task.startedAt||'')||-Infinity,...executionLog.events.filter(event=>event.assignmentStatus==='confirmed'&&event.executionID===task.activeExecutionID).map(event=>Date.parse(event.occurredAt)));
+    if (Date.parse(occurredAt)<latest) throw new Error('Execution end time precedes the latest recorded execution event');
+  }
   let activeExecutionID;
   switch (kind) {
     case 'started':

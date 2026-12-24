@@ -1,4 +1,4 @@
-import { executeTaskOperationV2 } from './task-operation-v2.js?v=20261223-cross-day';
+import { executeTaskOperationV2 } from './task-operation-v2.js?v=20261224-task-guard2';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const KINDS = new Set(['started', 'paused', 'resumed', 'completed', 'completed_without_time', 'cancelled']);

@@ -64,3 +64,32 @@ export function validateSpecifiedEndTimeV2(value, task, now = new Date(), execut
   if (!Number.isFinite(current) || at.valueOf() > current) return { ok: false, message: '終了日時は現在時刻以前にしてください。' };
   return { ok: true, at };
 }
+
+// The operating day begins at 04:00 in Tokyo; early morning belongs at its end.
+export function operationalTimeOrderV2(tasks) {
+  const key=task=>{let time=task?.plannedTime;const started=Date.parse(task?.startedAt||'');
+    if(Number.isFinite(started))time=formatTokyoDateTimeLocalV2(started).slice(-5);
+    if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time||''))return Infinity;
+    const [h,m]=time.split(':').map(Number);return (h*60+m-240+1440)%1440;};
+  return [...tasks].sort((a,b)=>{const x=key(a),y=key(b);return x===y?String(a.orderKey||'').localeCompare(String(b.orderKey||'')):x-y});
+}
+export function reorderVisibleTaskIDsV2(allTasks,visibleGroup,taskID,direction){
+  if(![-1,1].includes(direction))return null;
+  const eligible=visibleGroup.filter(task=>task.status!=='running'),index=eligible.findIndex(task=>task.taskID===taskID),neighbor=eligible[index+direction];
+  if(index<0||!neighbor)return null;
+  const order=allTasks.map(task=>task.taskID),a=order.indexOf(taskID),b=order.indexOf(neighbor.taskID);
+  if(a<0||b<0)return null;[order[a],order[b]]=[order[b],order[a]];return order;
+}
+export function previousExecutionEndV2(log,now=new Date()){
+  const limit=new Date(now).valueOf();
+  return (log?.events||[]).filter(event=>event.assignmentStatus==='confirmed'&&['completed','paused'].includes(event.kind)&&Number.isFinite(Date.parse(event.occurredAt))&&Date.parse(event.occurredAt)<=limit).sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt)).at(-1)?.occurredAt||'';
+}
+export function validateSpecifiedStartTimeV2(value,dateKey,log,now=new Date()){
+  const error={ok:false,message:'前の終了時刻以降、現在時刻以前の表示運用日内の日時を指定してください。'};
+  if(!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value||''))return error;
+  const at=new Date(value+':00+09:00');if(!Number.isFinite(+at)||formatTokyoDateTimeLocalV2(at)!==value||+at>+new Date(now))return error;
+  const day=new Date(value.slice(0,10)+'T00:00:00Z');if(Number(value.slice(11,13))<4)day.setUTCDate(day.getUTCDate()-1);
+  if(day.toISOString().slice(0,10)!==dateKey)return error;
+  const previous=Date.parse(previousExecutionEndV2(log,now));if(Number.isFinite(previous)&&+at<previous)return error;
+  return {ok:true,at};
+}

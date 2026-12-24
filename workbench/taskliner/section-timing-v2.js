@@ -64,7 +64,7 @@ export function migrateTimeSectionsSettingsV2(settings) {
   };
 }
 
-export function applyTimeSectionsToDailyV2(daily, { sections, now, movePastTasks = false, isCurrentOperationalDay = false, initialMigration = false } = {}) {
+export function applyTimeSectionsToDailyV2(daily, { sections, now, movePastTasks = false, isCurrentOperationalDay = false, initialMigration = false, preserveAssignedSections = false } = {}) {
   if (!daily || !Array.isArray(daily.tasks)) throw new TypeError('A TaskLiner daily document is required');
   const current = sectionForTimeV2(sections, now);
   const nowOperational = operationalMinutes(now);
@@ -77,6 +77,7 @@ export function applyTimeSectionsToDailyV2(daily, { sections, now, movePastTasks
       if (initialMigration || !oldSection) target = current;
       else return task;
     } else if (movePastTasks && isCurrentOperationalDay && operationalMinutes(task.plannedTime) < nowOperational) target = current;
+    else if (preserveAssignedSections && !initialMigration && sections.some(section=>section.enabled&&section.sectionID===task.sectionID)) return task;
     if (!target || target.sectionID === task.sectionID) return task;
     changed = true;
     return { ...task, sectionID: target.sectionID };

@@ -1,4 +1,4 @@
-import {createDailyView} from './daily-view.mjs?v=20261224-independent-panes';
+import {createDailyView} from './daily-view.mjs?v=20261224-task-guard2';
 import './inbox-store.js';
 const inboxSessions=new WeakMap();
 function inboxSession(doc){if(inboxSessions.has(doc))return inboxSessions.get(doc);const listeners=new Set(),storage=doc.defaultView.localStorage;
