@@ -689,7 +689,7 @@ function createInstance(ownerDocument){
   $('tlTheme').closest('label').before(designLabel);
   const designKey='taskliner_design_v1';
   try{designSelect.value=storage.getItem(designKey)==='minimal'?'minimal':'classic'}catch{designSelect.value='classic'}
-  const applyDesign=()=>{body.dataset.design=designSelect.value;try{storage.setItem(designKey,designSelect.value)}catch{}};
+  const applyDesign=()=>{body.dataset.design=designSelect.value;try{storage.setItem(designKey,designSelect.value)}catch{}ownerDocument.defaultView.dispatchEvent(new CustomEvent('cockpid-taskliner-design-changed',{detail:designSelect.value}));};
   designSelect.addEventListener('change',()=>{applyDesign();if(v2Session?.current())renderV2(v2Session.current());else app?.refresh()});
   const designStyle=ownerDocument.createElement('style');
   designStyle.textContent=`

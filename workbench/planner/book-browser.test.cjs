@@ -108,4 +108,31 @@ await page.setViewportSize({width:1400,height:900});await side('right').locator(
 assert.equal(await select('left').locator('option[value=tasks]').textContent(),'TaskLiner');assert.equal(await page.locator('.planner-index button[data-page=tasks]').getAttribute('aria-label'),'タスク');
 assert.equal(await page.evaluate(()=>localStorage.getItem('cockpid.planner.view-names.v1')),null);
 console.log('PASS view aliases update both panes, persist, preserve IDs, fit the rail and reset');
+// Write follows the TaskLiner appearance while retaining the exact Inbox draft/send behavior.
+await select('left').selectOption('tasks');await select('right').selectOption('write');
+const write=side('right').locator('#write'),writeEditor=write.locator('#editor');
+await write.locator('.write-card').waitFor({timeout:4000});
+assert.equal(await write.getAttribute('data-design'),'classic');
+assert.equal(await css(write.locator('.write-card'),'border-radius'),'12px');
+assert.equal(await css(write.locator('#send span'),'color'),'rgb(255, 255, 255)');
+await writeEditor.fill('作業台のテストメモ');
+await side('left').locator('#tlMenuToggle').click();await side('left').locator('#tlDesign').selectOption('minimal');
+assert.equal(await write.getAttribute('data-design'),'minimal');assert.equal(await writeEditor.inputValue(),'作業台のテストメモ');
+assert.equal(await css(write.locator('.write-card'),'box-shadow'),'none');
+await select('left').selectOption('write');assert.equal(await side('left').locator('#write #editor').inputValue(),'作業台のテストメモ');
+await page.setViewportSize({width:390,height:600});await side('left').locator('#write').waitFor();
+assert.ok(await side('left').locator('#send').evaluate(e=>e.getBoundingClientRect().height)>=44);
+await page.setViewportSize({width:1400,height:900});
+let fixtureWrites=[];
+await page.route('https://api.github.com/repos/plzsayyes3/mynotebook/contents/00_inbox/**',route=>{
+ const req=route.request();if(req.method()==='GET')return route.fulfill({status:404,contentType:'application/json',body:'{}'});
+ if(req.method()==='PUT'){fixtureWrites.push(JSON.parse(req.postData()));return route.fulfill({status:201,contentType:'application/json',body:'{}'})}
+ return route.abort();
+});
+await page.evaluate(()=>localStorage.setItem('zen-note-github-token','fixture-token'));
+await side('left').locator('#write #editor').press('Control+Enter');
+await side('left').locator('#write #state').filter({hasText:'Inboxに保存しました'}).waitFor({timeout:5000});
+assert.equal(fixtureWrites.length,1);assert.equal(Buffer.from(fixtureWrites[0].content,'base64').toString('utf8'),'作業台のテストメモ\n');
+assert.equal(await side('left').locator('#write #editor').inputValue(),'');assert.equal(await side('right').locator('#write #editor').inputValue(),'');
+console.log('PASS TaskLiner-matched Write classic/minimal, mobile target, shared draft and exact fixture send');
 await check();await browser.close();})().catch(e=>{console.error(e);process.exit(1)})

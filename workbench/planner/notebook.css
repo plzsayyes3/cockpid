@@ -92,3 +92,45 @@ nav button:focus-visible{outline:2px solid var(--planner-accent,#59786c);outline
 #display #bookNamesFields label{display:grid;grid-template-columns:minmax(70px,1fr) minmax(0,1.4fr);align-items:center;gap:8px;margin:0;padding:6px 0}
 #display #bookNamesFields input{min-width:0;width:100%;margin:0;padding:8px;border:1px solid var(--planner-paper-line,#ded8ca);border-radius:7px;background:var(--planner-paper-surface,#fffdf8);font:inherit;min-height:40px}
 #display #bookNamesStatus:empty{display:none}
+
+
+/* Compose uses the same Classic / Minimal visual vocabulary as TaskLiner.
+   The editor, status, shortcuts, and send operation keep their existing IDs. */
+#write{
+ --write-bg:var(--planner-paper,#f4f7f8);
+ --write-surface:var(--planner-paper-surface,#fff);
+ --write-line:var(--planner-paper-line,#d8e0e3);
+ --write-muted:var(--planner-paper-muted,#65747c);
+ --write-ink:#1f272b;
+ --write-accent:var(--planner-accent,#416873);
+ display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;container-type:inline-size;
+ background:var(--write-bg);color:var(--write-ink)
+}
+#write .write-toolbar{height:auto;min-height:40px;padding:6px 12px;border-bottom:1px solid var(--write-line);background:var(--write-surface);gap:8px;flex-wrap:wrap}
+#write .write-heading{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
+#write .write-heading svg{width:18px;height:18px;flex:none;color:var(--write-accent)}
+#write .write-heading strong{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#write #state{flex:none;font-size:11px;color:var(--write-muted);max-width:100%;overflow-wrap:anywhere}
+#write .write-card{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;margin:10px;border:1px solid var(--write-line);border-radius:12px;background:var(--write-surface);box-shadow:0 4px 16px rgba(24,40,46,.035)}
+#write #editor{display:block;flex:1;min-width:0;min-height:0;width:100%;padding:16px;line-height:1.8;font-family:inherit;font-size:16px;letter-spacing:.01em;background:transparent;color:var(--write-ink);border:0;border-radius:12px 12px 0 0;resize:none;outline:none;overflow:auto;overscroll-behavior:contain}
+#write #editor::placeholder{color:var(--write-muted);opacity:.75}
+#write #editor:focus-visible{outline:2px solid color-mix(in srgb,var(--write-accent) 55%,transparent);outline-offset:-2px}
+#write .write-footer{display:flex;flex:none;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--write-line);padding:8px 10px;background:var(--write-surface)}
+#write #message{flex:1 1 120px;min-width:0;color:var(--write-muted);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#write #send{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-left:auto;padding:8px 13px;border:0;border-radius:8px;white-space:nowrap;background:var(--write-accent);color:#fff;font:650 12px/1.3 var(--planner-font-family,system-ui,sans-serif);cursor:pointer}
+#write #send svg{width:18px;height:18px;flex:none}
+#write #send:focus-visible{outline:2px solid var(--write-accent);outline-offset:2px}
+#write[data-design=minimal]{--write-bg:var(--planner-paper,#fafaf9);--write-line:var(--planner-paper-line,#e5e8e5);--write-muted:var(--planner-paper-muted,#68716c);--write-ink:#202522;--write-accent:var(--planner-accent,#386b59)}
+#write[data-design=minimal] .write-toolbar{background:var(--write-bg)}
+#write[data-design=minimal] .write-card{margin:0;border:0;border-radius:0;box-shadow:none;background:var(--write-bg)}
+#write[data-design=minimal] #editor{border-radius:0}
+#write[data-design=minimal] .write-footer{background:var(--write-bg)}
+@container(max-width:330px){
+ #write .write-card{margin:7px}
+ #write[data-design=minimal] .write-card{margin:0}
+ #write #editor{padding:12px}
+ #write .write-footer{padding:6px 8px}
+ #write #send{padding:8px 10px}
+}
+
+#write #send span{color:inherit;font:inherit}

@@ -72,9 +72,9 @@ test('DUO has three independent persistent display calibration controls',()=>{
 
 test('DUO calibration assets are independently versioned through the import chain',()=>{
  const route=read('../app-routing.js'),controller=read('controller.mjs'),notebook=read('notebook.mjs'),index=read('../index.html');
- const version='20261225-view-names1';
+ const version='20261225-write-theme1';
  const repeatVersion='20261221-taskliner-v2-phase1';
- const plannerVersion='20261225-view-names1';
+ const plannerVersion='20261225-write-theme1';
  const taskController=read('../taskliner/controller.mjs');
  assert.ok(taskController.includes('section-timing-v2.js?v=20261224-task-guard2'));
  assert.ok(taskController.includes("file+'?v=20261225-book-paper1'"));
@@ -83,9 +83,9 @@ test('DUO calibration assets are independently versioned through the import chai
  for (const asset of ['repeat-creator.mjs','template-store.mjs']) {
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
  }
-  assert.ok(route.includes("planner/controller.mjs?v=20261225-view-names1"));
- assert.ok(route.includes("taskliner/controller.mjs?v=20261225-book-paper1"));
- assert.ok(controller.includes("taskliner/controller.mjs?v=20261225-book-paper1"));
+  assert.ok(route.includes("planner/controller.mjs?v=20261225-write-theme1"));
+ assert.ok(route.includes("taskliner/controller.mjs?v=20261225-write-theme1"));
+ assert.ok(controller.includes("taskliner/controller.mjs?v=20261225-write-theme1"));
  assert.ok(controller.includes("notebook.mjs?v="+plannerVersion));
  assert.ok(notebook.includes("notebook.css?v="+version));
  assert.ok(index.includes("planner-shell.css?v=20261114-tapfix"));
