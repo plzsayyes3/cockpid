@@ -12,7 +12,7 @@ export function mount(container){
 function createPlanner(ownerDocument){
   const element=ownerDocument.createElement('div');element.dataset.planner='native';element.style.cssText='height:100%;min-height:0';
   const root=element.attachShadow({mode:'open'}),layout=globalThis.DuoPlannerLayout,view=ownerDocument.defaultView;
-  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261224-book-font1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
+  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261225-rail-minimal1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
   const book=root.querySelector('.planner'),spQuery=view.matchMedia('(max-width: '+layout.SP_MAX_WIDTH+'px)'),prefs='cockpid.planner.panes.v2';
   const storage=view.localStorage,make=(tag,cls)=>{const e=ownerDocument.createElement(tag);if(cls)e.className=cls;return e;};
   const title=id=>id==='tasks'?'TaskLiner':layout.page(id).label;
@@ -44,12 +44,35 @@ function createPlanner(ownerDocument){
     panel.addEventListener('focusin',event=>{if(state.focus!==side&&!event.composedPath().includes(mirror)&&!event.composedPath().includes(select))change(()=>layout.focusPane(state,side));});
   }
   const rail=make('nav','planner-index');rail.setAttribute('aria-label','手帳のインデックス');const indexButtons=make('div','index-pages');rail.append(indexButtons);
-  const other=make('details','planner-other'),otherLabel=make('summary');otherLabel.textContent='その他';other.append(otherLabel);
+  // One restrained line-icon family, independent of the device's emoji font.
+  const glyphs={
+    tasks:'M5 5h14v14H5z M8 12l2.5 2.5L16 9',
+    calendar:'M4 6h16v14H4z M8 3v6 M16 3v6 M4 10h16 M8 14h2 M14 14h2',
+    inboxDaily:'M4 4h11v5 M4 4v16h11v-4 M9 12h12 M17 8l4 4-4 4',
+    other:'M5 12h.01 M12 12h.01 M19 12h.01',
+    display:'M4 7h16 M4 12h16 M4 17h16 M8 5v4 M16 10v4 M11 15v4',
+    write:'M5 19l4-1 11-11-3-3L6 15z M14 7l3 3',
+    inbox:'M4 5h16v14H4z M4 13h5l1 3h4l1-3h5',
+    daily:'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5',
+    ai:'M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z',
+    cards:'M7 4h13v13H7z M4 7v13h13',
+    full:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
+    split:'M4 5h16v14H4z M12 5v14'
+  };
+  function indexFace(control,id,text){
+    const ns='http://www.w3.org/2000/svg',icon=ownerDocument.createElementNS(ns,'svg'),path=ownerDocument.createElementNS(ns,'path');
+    icon.setAttribute('class','index-icon');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width',id==='other'?'2.8':'1.6');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');
+    path.setAttribute('d',glyphs[id]);icon.append(path);
+    const label=make('span','index-label');
+    if(id==='inboxDaily'){label.append('Inbox',make('br'),'→Daily');}else if(id==='ai'){label.append('AI',make('br'),'アドバイス');}else label.textContent=text;
+    control.append(icon,label);return label;
+  }
+  const other=make('details','planner-other'),otherLabel=make('summary');indexFace(otherLabel,'other','その他');other.append(otherLabel);
   const primary=['tasks','calendar','inboxDaily'];
-  function addIndex(page,parent){const button=make('button');button.type='button';button.dataset.page=page.id;button.setAttribute('aria-label',page.label);const icon=make('span','index-icon');icon.setAttribute('aria-hidden','true');icon.textContent=page.icon;const label=make('span','index-label');label.textContent=({display:'設定',tasks:'タスク',calendar:'カレンダー'})[page.id]||page.label;button.append(icon,label);button.onclick=()=>{change(()=>layout.selectPane(state,state.focus,page.id));other.open=false};parent.append(button)}
+  function addIndex(page,parent){const button=make('button');button.type='button';button.dataset.page=page.id;const name=({display:'設定',tasks:'タスク',calendar:'カレンダー'})[page.id]||page.label;button.setAttribute('aria-label',name);indexFace(button,page.id,name);button.onclick=()=>{change(()=>layout.selectPane(state,state.focus,page.id));other.open=false};parent.append(button)}
   for(const id of primary)addIndex(layout.page(id),indexButtons);indexButtons.append(other);
   for(const page of layout.pages.filter(p=>!primary.includes(p.id)&&p.id!=='display'))addIndex(page,other);
-  const fullButton=make('button','planner-full-toggle');fullButton.type='button';fullButton.onclick=()=>{change(()=>layout.toggleFull(state,spQuery.matches));other.open=false};other.append(fullButton);addIndex(layout.page('display'),rail);book.append(rail);
+  const fullButton=make('button','planner-full-toggle'),fullLabel=indexFace(fullButton,'full','全面表示');fullButton.type='button';fullButton.onclick=()=>{change(()=>layout.toggleFull(state,spQuery.matches));other.open=false};other.append(fullButton);addIndex(layout.page('display'),rail);book.append(rail);
   function persist(){try{storage.setItem(prefs,JSON.stringify(state))}catch{}}
   function change(action){if(composing||[...panes.values()].some(p=>p.notebook.isComposing())){pendingAction=action;(root.activeElement?.shadowRoot?.activeElement||root.activeElement)?.blur();return}state=action();persist();draw();}
   function external(pane,page){if(!page.src)return null;if(!pane.frames.has(page.id)&&visible){const frame=make('iframe','planner-external-frame');frame.title=page.label;frame.addEventListener('load',()=>applyFrameBookFont(frame,bookFont));frame.src=new URL(page.src,import.meta.url).href;pane.content.append(frame);pane.frames.set(page.id,frame)}return pane.frames.get(page.id)||null;}
@@ -73,7 +96,7 @@ function createPlanner(ownerDocument){
     const mobile=spQuery.matches,shown=layout.visiblePanes(state,mobile),owner=layout.taskOwner(state,mobile),single=shown.length===1,stack=mobile&&!single;
     book.dataset.mode=single?'single':stack?'stack':'spread';book.dataset.focus=state.focus;
     book.style.gridTemplateColumns=single||stack?'minmax(0,1fr) 56px':'minmax(0,1fr) minmax(0,1fr) 56px';
-    fullButton.textContent=single?'2分割表示':'全面表示';fullButton.setAttribute('aria-pressed',String(single));
+    fullLabel.textContent=single?'2分割表示':'全面表示';fullButton.querySelector('path').setAttribute('d',single?glyphs.split:glyphs.full);fullButton.setAttribute('aria-pressed',String(single));
     for(const [side,pane] of panes){const page=layout.page(state.pages[side]),active=shown.includes(side),selected=active&&visible;
       pane.select.value=page.id;pane.panel.hidden=!active;pane.panel.inert=!active;pane.panel.dataset.active=String(side===state.focus);pane.flip.hidden=!single;
       const frame=selected?external(pane,page):pane.frames.get(page.id);
@@ -89,6 +112,7 @@ function createPlanner(ownerDocument){
     const needsMirror=nextVisible&&[...panes.values()].some(p=>!p.mirror.hidden);
     if(needsMirror){if(!mirrorObserver){mirrorObserver=new MutationObserver(scheduleMirror);mirrorObserver.observe(taskliner.root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class','data-state']});}scheduleMirror();}
     else if(mirrorObserver){mirrorObserver.disconnect();mirrorObserver=null;}
+    other.dataset.current=String(!primary.includes(state.pages[state.focus])&&state.pages[state.focus]!=='display');
     for(const button of rail.querySelectorAll('[data-page]'))button.setAttribute('aria-pressed',String(button.dataset.page===state.pages[state.focus]));
   }
   root.addEventListener('compositionstart',()=>{composing=true});root.addEventListener('compositionend',()=>{composing=false;if(pendingAction){const action=pendingAction;pendingAction=null;queueMicrotask(()=>change(action))}});
