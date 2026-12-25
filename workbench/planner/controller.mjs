@@ -1,7 +1,8 @@
+import {BOOK_PAPER_KEY,BOOK_PAPER_EVENT,readBookPaper,applyBookPaper,applyFrameBookPaper} from './book-paper.mjs?v=20261225-book-paper1';
 import {BOOK_COLOR_KEY,BOOK_COLOR_EVENT,readBookColor,normalizeBookColor,applyBookColor,applyFrameBookColor} from './book-color.mjs?v=20261225-book-accent1';
 import {BOOK_FONT_KEY,BOOK_FONT_EVENT,readBookFont,normalizeBookFont,applyBookFont,applyFrameBookFont} from './book-font.mjs?v=20261224-book-font1';
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261225-book-accent1';
-import {createNotebook} from './notebook.mjs?v=20261225-book-accent1';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261225-book-paper1';
+import {createNotebook} from './notebook.mjs?v=20261225-book-paper1';
 import './layout.js?v=20261224-independent-panes';
 
 let instance;
@@ -13,7 +14,7 @@ export function mount(container){
 function createPlanner(ownerDocument){
   const element=ownerDocument.createElement('div');element.dataset.planner='native';element.style.cssText='height:100%;min-height:0';
   const root=element.attachShadow({mode:'open'}),layout=globalThis.DuoPlannerLayout,view=ownerDocument.defaultView;
-  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261225-book-accent1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
+  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261225-book-paper1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
   const book=root.querySelector('.planner'),spQuery=view.matchMedia('(max-width: '+layout.SP_MAX_WIDTH+'px)'),prefs='cockpid.planner.panes.v2';
   const storage=view.localStorage,make=(tag,cls)=>{const e=ownerDocument.createElement(tag);if(cls)e.className=cls;return e;};
   const title=id=>id==='tasks'?'TaskLiner':layout.page(id).label;
@@ -33,6 +34,12 @@ function createPlanner(ownerDocument){
   refreshBookColor();
   view.addEventListener(BOOK_COLOR_EVENT,event=>refreshBookColor(event.detail));
   view.addEventListener('storage',event=>{if(event.key===BOOK_COLOR_KEY||event.key===null)refreshBookColor()});
+  let bookPaper=readBookPaper(storage);
+  function refreshBookPaper(value=readBookPaper(storage)){bookPaper=typeof value==='string'?value:'';applyBookPaper(element,bookPaper);for(const pane of panes.values())for(const [id,frame] of pane.frames)applyFrameBookPaper(frame,bookPaper,id)}
+  refreshBookPaper();
+  view.addEventListener(BOOK_PAPER_EVENT,event=>refreshBookPaper(event.detail));
+  view.addEventListener('storage',event=>{if(event.key===BOOK_PAPER_KEY||event.key===null)refreshBookPaper()});
+
 
   for(const side of ['left','right']){
     const panel=make('section','planner-panel');panel.dataset.side=side;panel.setAttribute('aria-label',side==='left'?'左ページ':'右ページ');
@@ -82,7 +89,7 @@ function createPlanner(ownerDocument){
   const fullButton=make('button','planner-full-toggle'),fullLabel=indexFace(fullButton,'full','全面表示');fullButton.type='button';fullButton.onclick=()=>{change(()=>layout.toggleFull(state,spQuery.matches));other.open=false};other.append(fullButton);addIndex(layout.page('display'),rail);book.append(rail);
   function persist(){try{storage.setItem(prefs,JSON.stringify(state))}catch{}}
   function change(action){if(composing||[...panes.values()].some(p=>p.notebook.isComposing())){pendingAction=action;(root.activeElement?.shadowRoot?.activeElement||root.activeElement)?.blur();return}state=action();persist();draw();}
-  function external(pane,page){if(!page.src)return null;if(!pane.frames.has(page.id)&&visible){const frame=make('iframe','planner-external-frame');frame.title=page.label;frame.addEventListener('load',()=>{applyFrameBookFont(frame,bookFont);applyFrameBookColor(frame,bookColor,page.id)});frame.src=new URL(page.src,import.meta.url).href;pane.content.append(frame);pane.frames.set(page.id,frame)}return pane.frames.get(page.id)||null;}
+  function external(pane,page){if(!page.src)return null;if(!pane.frames.has(page.id)&&visible){const frame=make('iframe','planner-external-frame');frame.title=page.label;frame.addEventListener('load',()=>{applyFrameBookFont(frame,bookFont);applyFrameBookColor(frame,bookColor,page.id);applyFrameBookPaper(frame,bookPaper,page.id)});frame.src=new URL(page.src,import.meta.url).href;pane.content.append(frame);pane.frames.set(page.id,frame)}return pane.frames.get(page.id)||null;}
   function getTaskliner(owner){const host=panes.get(owner).taskHost;
     if(!taskliner){taskliner=mountTaskliner(host,{mode:'planner'});taskVisible=true;}
     else if(taskliner.element.parentNode!==host){host.append(taskliner.element);taskliner.setLayoutMode('planner');}

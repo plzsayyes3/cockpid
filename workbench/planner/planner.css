@@ -1,5 +1,5 @@
-:host{display:block;height:100%;min-height:0;color:#35332e;font:14px/1.5 var(--planner-font-family,system-ui,sans-serif);background:#f8f6ef}
-*{box-sizing:border-box}.planner{height:100%;min-height:0;display:grid;gap:0;overflow:hidden;background:#e6e1d5}.planner-panel{position:relative;min-width:0;min-height:0;overflow:hidden;background:#f8f6ef}.planner-panel[data-side=tasks]{border-right:1px solid #d2cbbd}.page-content{height:100%;min-height:0;min-width:0}.planner-panel.collapsed .page-content{visibility:hidden;pointer-events:none}.page-band{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;gap:16px;flex-direction:column;width:100%;height:100%;padding:14px 0;border:0;background:#e9e3d6;color:#655e50;font:500 13px/1.4 var(--planner-font-family,system-ui,sans-serif);cursor:pointer;touch-action:manipulation}.page-band span:first-child{writing-mode:vertical-rl;letter-spacing:.25em}.page-band span:last-child{font-size:24px}.page-band:focus-visible{outline:2px solid #8c7a5d;outline-offset:-4px}.page-band:hover{background:#e0d7c6}[hidden]{display:none!important}.planner[data-mode=spread]{gap:10px;padding:0 0 0;background:linear-gradient(90deg,#e6e0d4,#f0ece2 49%,#ddd6c8 50%,#f0ece2 51%,#e6e0d4)}.planner[data-mode=spread] .planner-panel[data-side=tasks]{border:0}.planner[data-mode=spread] .planner-panel[data-side=memo]{border-left:1px solid #ddd6c8}
+:host{display:block;height:100%;min-height:0;color:#35332e;font:14px/1.5 var(--planner-font-family,system-ui,sans-serif);background:var(--planner-paper,#f8f6ef)}
+*{box-sizing:border-box}.planner{height:100%;min-height:0;display:grid;gap:0;overflow:hidden;background:var(--planner-paper-edge,#e6e1d5)}.planner-panel{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--planner-paper,#f8f6ef)}.planner-panel[data-side=tasks]{border-right:1px solid var(--planner-paper-line,#d2cbbd)}.page-content{height:100%;min-height:0;min-width:0}.planner-panel.collapsed .page-content{visibility:hidden;pointer-events:none}.page-band{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;gap:16px;flex-direction:column;width:100%;height:100%;padding:14px 0;border:0;background:var(--planner-paper-edge,#e9e3d6);color:#655e50;font:500 13px/1.4 var(--planner-font-family,system-ui,sans-serif);cursor:pointer;touch-action:manipulation}.page-band span:first-child{writing-mode:vertical-rl;letter-spacing:.25em}.page-band span:last-child{font-size:24px}.page-band:focus-visible{outline:2px solid #8c7a5d;outline-offset:-4px}.page-band:hover{background:#e0d7c6}[hidden]{display:none!important}.planner[data-mode=spread]{gap:10px;padding:0 0 0;background:var(--planner-paper-edge,linear-gradient(90deg,#e6e0d4,#f0ece2 49%,#ddd6c8 50%,#f0ece2 51%,#e6e0d4))}.planner[data-mode=spread] .planner-panel[data-side=tasks]{border:0}.planner[data-mode=spread] .planner-panel[data-side=memo]{border-left:1px solid #ddd6c8}
 
 /* Compact page edges use 40px of layout space, but each page switch remains
    a 44px touch target. The extra 4px of transparent hit area faces inward. */
@@ -11,7 +11,7 @@
 .planner[data-mode=compact] .planner-panel[data-side=memo].collapsed .page-band{left:-4px}
 .planner[data-mode=compact] .planner-panel.collapsed .page-band::before{
   content:"";position:absolute;top:0;bottom:0;left:0;right:4px;
-  background:#e9e3d6;z-index:-1;
+  background:var(--planner-paper-edge,#e9e3d6);z-index:-1;
 }
 .planner[data-mode=compact] .planner-panel[data-side=memo].collapsed .page-band::before{left:4px;right:0}
 .planner[data-mode=compact] .planner-panel.collapsed .page-band:hover::before{background:#e0d7c6}
@@ -19,20 +19,20 @@
 
 /* SP: a single full-height page and a shared, bottom-aligned index.
    The reserved upper part is intentionally blank for the Duo system strip. */
-.planner[data-mode=index]{grid-template-rows:minmax(0,1fr);background:#e6e1d5}
+.planner[data-mode=index]{grid-template-rows:minmax(0,1fr);background:var(--planner-paper-edge,#e6e1d5)}
 .planner[data-mode=index] .planner-panel{grid-area:1/1/2/2;border:0}
-.planner[data-mode=index] .index-external iframe{display:block;width:100%;height:100%;border:0;background:#f8f6ef}
-.planner-index{grid-area:1/2/2/3;display:grid;grid-template-rows:clamp(44px,24%,155px) minmax(0,1fr) auto;min-height:0;min-width:0;gap:3px;padding:0 0 max(4px,env(safe-area-inset-bottom,0px));overflow:hidden;background:#eeeae2;border-left:1px solid #dfdbd2}
+.planner[data-mode=index] .index-external iframe{display:block;width:100%;height:100%;border:0;background:var(--planner-paper,#f8f6ef)}
+.planner-index{grid-area:1/2/2/3;display:grid;grid-template-rows:clamp(44px,24%,155px) minmax(0,1fr) auto;min-height:0;min-width:0;gap:3px;padding:0 0 max(4px,env(safe-area-inset-bottom,0px));overflow:hidden;background:var(--planner-paper-edge,#eeeae2);border-left:1px solid var(--planner-paper-line,#dfdbd2)}
 .index-pages{grid-row:2;min-height:0;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#c5c7be transparent;padding:0 2px}
 .index-pages::before{content:"";margin-top:auto}
 .planner-index button,.planner-other>summary{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;height:52px;min-height:44px;width:100%;min-width:0;max-width:100%;padding:4px 1px;margin:0;border:0;border-radius:7px;background:transparent;color:#605e55;cursor:pointer;font:500 10px/1.16 var(--planner-font-family,system-ui,sans-serif);touch-action:manipulation}
 .planner-index .index-icon{display:block;width:19px;height:19px;flex:none;pointer-events:none}
 .planner-index .index-label{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:10px;letter-spacing:.015em}
-.planner-index>button{grid-row:3;width:calc(100% - 4px);margin:0 2px;border-top:1px solid #dfdbd2;border-radius:0 0 7px 7px}
+.planner-index>button{grid-row:3;width:calc(100% - 4px);margin:0 2px;border-top:1px solid var(--planner-paper-line,#dfdbd2);border-radius:0 0 7px 7px}
 .planner-index button[data-page][aria-pressed=true],.planner-other[data-current=true]>summary{background:var(--planner-accent-tint,#dfe7df);color:var(--planner-accent,#345347);font-weight:650}
 .planner-index button[data-page][aria-pressed=true]::before,.planner-other[data-current=true]>summary::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:2px;border-radius:2px;background:var(--planner-accent,#52745f)}
 .planner-index button:focus-visible,.planner-other>summary:focus-visible{outline:2px solid var(--planner-accent,#59786c);outline-offset:-2px}
-@media(hover:hover){.planner-index button:not([data-page][aria-pressed=true]):hover,.planner-other:not([data-current=true])>summary:hover{background:#e4e1d8;color:#353e35}}
+@media(hover:hover){.planner-index button:not([data-page][aria-pressed=true]):hover,.planner-other:not([data-current=true])>summary:hover{background:var(--planner-paper-surface,#e4e1d8);color:#353e35}}
 @media(max-height:400px){.planner-index{grid-template-rows:44px minmax(0,1fr) auto}.index-pages{gap:2px}}
 
 /* Shared index: stable page slots when replacing the right page. */
@@ -40,7 +40,7 @@
 .planner:not([data-mode=index])>.planner-panel[data-side=tasks]{grid-area:1/1/2/2}
 .planner:not([data-mode=index])>.planner-panel:not([data-side=tasks]){grid-area:1/2/2/3}
 .planner:not([data-mode=index])>.planner-index{grid-area:1/3/2/4}
-.planner .index-external iframe{display:block;width:100%;height:100%;border:0;background:#f8f6ef}
+.planner .index-external iframe{display:block;width:100%;height:100%;border:0;background:var(--planner-paper,#f8f6ef)}
 
 /* Apply saved display controls in standalone book mode as well. */
 .planner{transform:translateX(var(--planner-shift-x,0px));padding-right:max(0px,var(--planner-extra-right,0px))}
@@ -60,24 +60,24 @@
 .independent-panes>.planner-index{grid-area:1/3/2/4!important}
 .independent-panes[data-mode=single]>.planner-index{grid-area:1/2/2/3!important}
 .independent-panes[data-mode=stack]>.planner-index{grid-area:1/2/3/3!important}
-.planner-pane-head{display:flex;align-items:center;flex:none;min-height:32px;border-bottom:1px solid #d2cbbd;background:#f8f6ef;gap:4px}
+.planner-pane-head{display:flex;align-items:center;flex:none;min-height:32px;border-bottom:1px solid var(--planner-paper-line,#d2cbbd);background:var(--planner-paper,#f8f6ef);gap:4px}
 .planner-panel[data-active=true]>.planner-pane-head{box-shadow:inset 0 -2px var(--planner-accent,#4c6658)}
 .planner-page-title{min-width:0;flex:1;border:0;background:transparent;color:inherit;font:inherit;padding:4px 8px}
-.planner-pane-flip,.task-mirror-activate{border:0;background:#e9e3d6;color:#4c4b43;padding:6px 10px;cursor:pointer;font:inherit}
+.planner-pane-flip,.task-mirror-activate{border:0;background:var(--planner-paper-edge,#e9e3d6);color:#4c4b43;padding:6px 10px;cursor:pointer;font:inherit}
 .independent-panes .page-content{flex:1;min-height:0;height:auto;overflow:hidden}
 .planner-pane-view,.planner-external-frame{height:100%;min-height:0;min-width:0;width:100%;border:0;display:block}
 .task-mirror{display:flex;flex-direction:column}.task-mirror-host{flex:1;min-height:0;overflow:hidden}.task-mirror-activate{flex:none}
 .planner-other{flex:0 0 auto;min-width:0}
 .planner-other>summary{list-style:none}
 .planner-other>summary::-webkit-details-marker{display:none}
-.planner-other[open]>summary{background:#e4e1d8;color:var(--planner-accent,#435348)}
+.planner-other[open]>summary{background:var(--planner-paper-surface,#e4e1d8);color:var(--planner-accent,#435348)}
 .planner-other[open][data-current=true]>summary{background:var(--planner-accent-tint,#dfe7df);color:var(--planner-accent,#345347)}
 .planner-other>button{margin-top:2px}
 .planner-other>button:not([aria-pressed=true]){color:#6a685f}
 .planner-other>button .index-icon{width:16px;height:16px}
 .planner-other>button{height:46px}
 .planner-index button[data-page=calendar] .index-label,.planner-full-toggle .index-label,.planner-index button[data-page=ai] .index-label{font-size:9px;letter-spacing:-.04em;white-space:nowrap}
-.planner-other>button.planner-full-toggle{border-top:1px solid #dfdbd2;border-radius:0 0 7px 7px;color:#605e55}
+.planner-other>button.planner-full-toggle{border-top:1px solid var(--planner-paper-line,#dfdbd2);border-radius:0 0 7px 7px;color:#605e55}
 
 /* Form controls inherit the book theme without changing browser-wide defaults. */
 :host{accent-color:var(--planner-accent,auto)}

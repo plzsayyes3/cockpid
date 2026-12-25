@@ -72,4 +72,22 @@ await page.reload();await select('right').waitFor();assert.equal(await color.inp
 await side('right').locator('#resetBookColor').click();assert.equal(await page.evaluate(()=>localStorage.getItem('cockpid.planner.accent.v1')),null);
 await select('left').selectOption('tasks');assert.notEqual(await css(side('left').locator('[data-taskliner=native] .tl-body'),'--accent'),'#385a83');
 console.log('PASS custom accent across both panes, both task designs, embedded pages, reload and reset');
+// Both settings panels share the paper color, independently of the accent.
+const paper=side('right').locator('#bookPaper');await paper.waitFor({timeout:4000});
+await select('left').selectOption('display');await color.fill('#385a83');await paper.fill('#e9edf3');
+assert.equal(await side('left').locator('#bookPaper').inputValue(),'#e9edf3');
+assert.equal(await css(page.locator('.planner-panel[data-side=right]'),'background-color'),'rgb(233, 237, 243)');
+await select('left').selectOption('write');assert.equal(await css(side('left').locator('#write'),'background-color'),'rgb(233, 237, 243)');assert.equal(await css(side('left').locator('#send'),'background-color'),'rgb(56, 90, 131)');
+await select('left').selectOption('daily');assert.equal(await css(editor('left'),'background-color'),'rgb(233, 237, 243)');
+await select('left').selectOption('tasks');assert.equal(await css(side('left').locator('[data-taskliner=native] .tl-body'),'--bg'),'#e9edf3');
+await side('left').locator('#tlMenuToggle').click();await side('left').locator('#tlDesign').selectOption('classic');
+assert.equal(await css(side('left').locator('[data-taskliner=native] .tl-body'),'--bg'),'#e9edf3');
+for(const external of ['calendar','inboxDaily','ai','cards']){
+ await select('left').selectOption(external);
+ await page.waitForFunction(()=>{const frame=[...document.querySelector('[data-planner]').shadowRoot.querySelectorAll('[data-side=left] iframe')].find(e=>!e.hidden);return frame?.contentDocument?.documentElement&&getComputedStyle(frame.contentDocument.documentElement).getPropertyValue('--planner-paper').trim()==='#e9edf3'});
+}
+await page.reload();await select('right').waitFor();assert.equal(await paper.inputValue(),'#e9edf3');assert.equal(await color.inputValue(),'#385a83');
+await side('right').locator('#resetBookPaper').click();assert.equal(await page.evaluate(()=>localStorage.getItem('cockpid.planner.paper.v1')),null);assert.equal(await color.inputValue(),'#385a83');
+assert.notEqual(await css(page.locator('.planner-panel[data-side=right]'),'background-color'),'rgb(233, 237, 243)');
+console.log('PASS paper color across both panes, both TaskLiner designs, embedded pages, independent accent, reload & reset');
 await check();await browser.close();})().catch(e=>{console.error(e);process.exit(1)})

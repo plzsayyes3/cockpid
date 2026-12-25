@@ -42,7 +42,7 @@ function createInstance(ownerDocument){
   element.style.cssText='height:100%;min-height:0;display:block';
   element.dataset.taskliner='native';
   const root=element.attachShadow({mode:'open'});
-  const styles=['app.css','view.css'].map(file=>`<link rel="stylesheet" href="${new URL(file+'?v=20261225-book-accent1',import.meta.url)}">`).join('');
+  const styles=['app.css','view.css'].map(file=>`<link rel="stylesheet" href="${new URL(file+'?v=20261225-book-paper1',import.meta.url)}">`).join('');
   root.innerHTML=styles+`<div class="tl-body">${viewMarkup}</div>`;
   const body=root.querySelector('.tl-body'),$=id=>root.getElementById(id);
   const v2Panel=ownerDocument.createElement('section');v2Panel.hidden=true;v2Panel.style.cssText='height:100%;min-height:0;overflow:auto;padding:16px;box-sizing:border-box;background:var(--panel);color:var(--text)';
@@ -699,7 +699,7 @@ function createInstance(ownerDocument){
     .tl-menu .tl-settings-panel[hidden]{display:none!important}
     .tl-menu #tlV2MovePast{display:inline-block;width:auto;vertical-align:middle;margin-right:5px}
     .tl-v2-heading{display:none}
-    .tl-body[data-design="minimal"]{--bg:#fafaf9!important;--panel:#fff!important;--text:#202522!important;--muted:#68716c!important;--line:#e5e8e5!important;--accent:var(--planner-accent,#386b59)!important;--shadow:none!important}
+    .tl-body[data-design="minimal"]{--bg:var(--planner-paper,#fafaf9)!important;--panel:var(--planner-paper-surface,#fff)!important;--text:#202522!important;--muted:var(--planner-paper-muted,#68716c)!important;--line:var(--planner-paper-line,#e5e8e5)!important;--accent:var(--planner-accent,#386b59)!important;--shadow:none!important}
     [data-design="minimal"] .tl-tools{background:var(--bg);padding-block:10px}
     [data-design="minimal"] .tl-label{font-weight:700;letter-spacing:.16em}
     [data-design="minimal"] .task,[data-design="minimal"] .tl-v2-task{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;margin-bottom:0!important;padding-block:12px!important}
