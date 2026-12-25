@@ -1,3 +1,4 @@
+import {applySystemFont,bindSystemFont} from '../planner/system-font.mjs?v=20261225-system-font1';
 import {draftStorage,syncStatusView} from './view-logic.mjs?v=20261221-taskliner-v2-phase1';
 import './task-markdown.js?v=20261210-json';
 import './task-ui-actions.js';
@@ -17,7 +18,7 @@ import {createTaskApp} from './app.mjs?v=20261220-parity';
 import {createTemplateStore} from './template-store.mjs?v=20261221-taskliner-v2-phase1';
 import {setupRepeatCreator} from './repeat-creator.mjs?v=20261221-taskliner-v2-phase1';
 import appMarkup from './app-markup.mjs?v=20261220-parity';
-import viewMarkup from './view-markup.mjs?v=20261223-minimal-controls';
+import viewMarkup from './view-markup.mjs?v=20261225-system-font1';
 import {createDailyRepositoryV2,dailyV2Paths} from './daily-repository-v2.js?v=20261224-rail-sync1';
 import {createDailySessionV2} from './daily-session-v2.js?v=20261224-task-guard2';
 import {createIndexedTaskStore,createLocalRepositoryV2} from './local-repository-v2.js?v=20261224-rail-sync1';
@@ -42,9 +43,10 @@ function createInstance(ownerDocument){
   element.style.cssText='height:100%;min-height:0;display:block';
   element.dataset.taskliner='native';
   const root=element.attachShadow({mode:'open'});
-  const styles=['app.css','view.css'].map(file=>`<link rel="stylesheet" href="${new URL(file+'?v=20261225-book-paper1',import.meta.url)}">`).join('');
+  const styles=['app.css','view.css'].map(file=>`<link rel="stylesheet" href="${new URL(file+'?v=20261225-system-font1',import.meta.url)}">`).join('');
   root.innerHTML=styles+`<div class="tl-body">${viewMarkup}</div>`;
   const body=root.querySelector('.tl-body'),$=id=>root.getElementById(id);
+  applySystemFont(element);bindSystemFont($('tlSystemFont'),$('tlSystemFontValue'));
   const v2Panel=ownerDocument.createElement('section');v2Panel.hidden=true;v2Panel.style.cssText='height:100%;min-height:0;overflow:auto;padding:16px;box-sizing:border-box;background:var(--panel);color:var(--text)';
   v2Panel.className='tl-v2-panel';
   v2Panel.innerHTML='<header class="tl-v2-heading"><div id="tlV2Date" class="tl-v2-date"></div><div class="tl-v2-header-actions"><button id="tlV2PullIcon" type="button" aria-label="GitHub最新版を読み込む" title="GitHub最新版を読み込む"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg></button><button id="tlV2SyncIcon" type="button" aria-label="変更を同期" title="変更を同期"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><button id="tlV2MenuIcon" type="button" aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><div id="tlV2Summary" class="tl-v2-summary"></div></header><div id="tlV2Current" class="tl-v2-current" hidden></div><div class="tl-v2-list-tools"><label class="tl-v2-completed"><input id="tlV2HideCompleted" type="checkbox" aria-label="完了を隠す" checked><span class="tl-v2-tool-text"> 完了を隠す</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/><path class="tl-v2-eye-slash" d="M3 3l18 18"/></svg></label><button id="tlV2FilterToggle" type="button" aria-expanded="false" aria-label="時間帯" title="時間帯"><span class="tl-v2-tool-text">時間帯</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button><button id="tlV2Undo" type="button" disabled aria-label="元に戻す" title="元に戻す"><span class="tl-v2-tool-text">↶ 元に戻す</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><button id="tlV2ReorderMode" type="button" aria-label="並び替えモード" title="並び替えモード" aria-pressed="false"><span class="tl-v2-tool-text">並び替え</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h12M20 5v14m-3-3 3 3 3-3"/></svg></button><button id="tlV2SortMode" type="button" aria-label="開始時刻順" title="任意順／開始時刻順" aria-pressed="false"><span class="tl-v2-tool-text">↑↓</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4L4 8m4-4 4 4M16 4v16l-4-4m4 4 4-4"/></svg></button><button id="tlV2AddToggle" type="button" aria-expanded="false" disabled aria-label="タスク追加" title="タスク追加"><span class="tl-v2-tool-text">＋ 追加</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button></div><div id="tlV2FilterMenu" class="tl-v2-filter-menu" hidden></div><form id="tlV2Add" class="tl-v2-add" hidden><input name="title" required maxlength="200" placeholder="タスク名"><input name="estimate" type="number" min="0" max="1440" step="5" value="5" aria-label="見積もり分"><input name="plannedTime" type="time" aria-label="予定時刻"><select name="sectionID" aria-label="セクション" required></select><input name="link" type="url" placeholder="リンク（任意）"><button type="submit">追加</button></form><button id="tlV2GenerateRepeats" type="button">Repeatから今日分を作成</button><div id="tlV2Tasks" class="tl-v2-tasks"></div><p id="tlV2Message" role="status" aria-live="polite" hidden></p><dialog id="tlV2EndDialog" class="tl-v2-end-dialog"><form id="tlV2EndForm"><h3>終了メニュー</h3><fieldset id="tlV2EndChoices"><legend>終了時刻</legend><label><input type="radio" name="endTiming" value="now" checked>現在時刻</label><label><input type="radio" name="endTiming" value="estimate">見積もり時刻</label><label><input type="radio" name="endTiming" value="custom">時間指定</label></fieldset><label id="tlV2CustomEnd">終了日時<input id="tlV2EndAt" type="datetime-local" step="60" required></label><label id="tlV2InterruptOption"><input id="tlV2Interrupt" type="checkbox">中断（同じタスクを複製）</label><label id="tlV2NextOption"><input id="tlV2StartNext" type="checkbox">次のタスクを開始</label><p id="tlV2EndError" role="status" aria-live="polite"></p><div class="tl-v2-end-actions"><button id="tlV2EndCancel" type="button">キャンセル</button><button type="submit" value="end-only">終了</button><button id="tlV2LegacyNext" type="submit" value="next">指定時刻で終了して次へ</button></div></form></dialog>';
@@ -726,37 +728,37 @@ function createInstance(ownerDocument){
     .tl-body[data-data-mode="v2"] .tl-v2-title{font-size:calc(15px * var(--tl-font,1))!important}
     .tl-body[data-data-mode="v2"] .tl-v2-estimate,.tl-body[data-data-mode="v2"] .tl-v2-planned-time,.tl-body[data-data-mode="v2"] .tl-v2-current-details{font-size:calc(12px * var(--tl-font,1))!important}
     .tl-body[data-data-mode="v2"] .tl-v2-current-title{font-size:calc(20px * var(--tl-font,1))!important}
-    .tl-body[data-data-mode="v2"] .tl-v2-date{font-size:calc(18px * var(--tl-header,1))!important}
-    .tl-body[data-data-mode="v2"] .tl-v2-summary{font-size:calc(12px * var(--tl-header,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-date{font-size:calc(18px * var(--tl-header,1) * var(--cockpid-system-scale,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-summary{font-size:calc(12px * var(--tl-header,1) * var(--cockpid-system-scale,1))!important}
     .tl-body[data-data-mode="v2"] .tl-v2-header-actions button{width:calc(32px * var(--tl-header,1));height:calc(32px * var(--tl-header,1))}
     .tl-body[data-data-mode="v2"] .tl-v2-header-actions svg{width:calc(17px * var(--tl-header,1));height:calc(17px * var(--tl-header,1))}
-    .tl-body[data-data-mode="v2"] .tl-v2-list-tools{font-size:calc(12px * var(--tl-header,1))}
+    .tl-body[data-data-mode="v2"] .tl-v2-list-tools{font-size:calc(12px * var(--tl-header,1) * var(--cockpid-system-scale,1))}
     .tl-body[data-data-mode="v2"] .tl-v2-row-main{min-height:calc(38px + var(--tl-row-space,10px) + var(--tl-row-space,10px))!important}
-    .tl-body[data-data-mode="v2"] .tl-v2-task button{font-size:calc(12px * var(--tl-button,1))!important}.tl-body[data-data-mode="v2"] .tl-v2-current button{font-size:calc(14px * var(--tl-button,1))!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-task button{font-size:calc(12px * var(--tl-button,1) * var(--cockpid-system-scale,1))!important}.tl-body[data-data-mode="v2"] .tl-v2-current button{font-size:calc(14px * var(--tl-button,1) * var(--cockpid-system-scale,1))!important}
     .tl-body[data-data-mode="v2"] .tl-v2-current-more{position:relative;grid-area:more;justify-self:end;align-self:center}
     .tl-body[data-data-mode="v2"] .tl-v2-current-more>summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:40px;height:40px;border:1px solid #d9dfdc;border-radius:10px;background:#fff;color:#4c665e}
     .tl-body[data-data-mode="v2"] .tl-v2-current-more>summary::-webkit-details-marker{display:none}
     .tl-body[data-data-mode="v2"] .tl-v2-current-more-actions{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;min-width:168px;padding:6px;background:#fff;border:1px solid #d9dfdc;border-radius:10px;box-shadow:0 8px 24px #18251f1c}
-    .tl-body[data-data-mode="v2"] .tl-v2-current-more-actions button{font-size:13px!important;text-align:left;white-space:nowrap}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
+    .tl-body[data-data-mode="v2"] .tl-v2-current-more-actions button{font-size:calc(13px * var(--cockpid-system-scale,1))!important;text-align:left;white-space:nowrap}[data-design="minimal"] .tl-v2-panel{background:#fff!important;padding:18px 20px 24px!important}
     [data-design="minimal"] .tl-v2-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 18px}
-    [data-design="minimal"] .tl-v2-date{font-size:18px;font-weight:650;letter-spacing:-.02em;color:#202522}
-    [data-design="minimal"] .tl-v2-summary{font-size:12px;color:#68716c;font-variant-numeric:tabular-nums}
+    [data-design="minimal"] .tl-v2-date{font-size:calc(18px * var(--cockpid-system-scale,1));font-weight:650;letter-spacing:-.02em;color:#202522}
+    [data-design="minimal"] .tl-v2-summary{font-size:calc(12px * var(--cockpid-system-scale,1));color:#68716c;font-variant-numeric:tabular-nums}
     [data-design="minimal"] .tl-v2-current{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title timer" "meta meta" "primary primary" "estimate more";align-items:center;gap:10px 14px;margin:0 0 20px;padding:18px 20px!important;border:0!important;border-radius:14px!important;background:#f4f5f3!important;color:#202522}
     [data-design="minimal"] .tl-v2-current-title{grid-area:title!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:20px!important;font-weight:650!important}
     [data-design="minimal"] .tl-v2-elapsed{grid-area:timer!important;font-size:34px!important;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#202522}
     [data-design="minimal"] .tl-v2-current-details{grid-area:meta!important;font-size:12px;color:#68716c}
     [data-design="minimal"] .tl-v2-current button{min-height:42px!important;max-width:none!important;border-radius:8px!important}
-    [data-design="minimal"] .tl-v2-current .tl-v2-finish-now{grid-area:primary!important;border:0!important;background:#242424!important;color:white!important;font-size:14px!important;font-weight:650!important}
-    [data-design="minimal"] .tl-v2-current .tl-v2-finish-estimate{grid-area:estimate!important;justify-self:start;border:1px solid #deded9!important;background:transparent!important;color:#343734!important;font-size:12px!important}
+    [data-design="minimal"] .tl-v2-current .tl-v2-finish-now{grid-area:primary!important;border:0!important;background:#242424!important;color:white!important;font-size:calc(14px * var(--cockpid-system-scale,1))!important;font-weight:650!important}
+    [data-design="minimal"] .tl-v2-current .tl-v2-finish-estimate{grid-area:estimate!important;justify-self:start;border:1px solid #deded9!important;background:transparent!important;color:#343734!important;font-size:calc(12px * var(--cockpid-system-scale,1))!important}
     .tl-body[data-data-mode="v2"] .tl-v2-current .tl-v2-edit-estimate{display:inline!important;min-height:0!important;min-width:0!important;width:auto!important;height:auto!important;padding:0!important;border:0!important;border-bottom:1px dashed currentColor!important;border-radius:0!important;background:transparent!important;color:inherit!important;font:inherit!important;font-size:inherit!important;font-weight:inherit!important;box-shadow:none!important;vertical-align:baseline;cursor:pointer}
     [data-design="minimal"] .tl-v2-list-tools{min-height:44px;margin-bottom:5px;justify-content:flex-end}
-    [data-design="minimal"] .tl-v2-list-tools:before{content:"これから";margin-right:auto;color:#252825;font-size:14px;font-weight:650}
-    [data-design="minimal"] .tl-v2-completed{font-size:11px;color:#737873}
-    [data-design="minimal"] .tl-v2-list-tools #tlV2Undo{min-height:34px;border:0;border-radius:7px;background:transparent;color:#68716c;font-size:12px}
+    [data-design="minimal"] .tl-v2-list-tools:before{content:"これから";margin-right:auto;color:#252825;font-size:calc(14px * var(--cockpid-system-scale,1));font-weight:650}
+    [data-design="minimal"] .tl-v2-completed{font-size:calc(11px * var(--cockpid-system-scale,1));color:#737873}
+    [data-design="minimal"] .tl-v2-list-tools #tlV2Undo{min-height:34px;border:0;border-radius:7px;background:transparent;color:#68716c;font-size:calc(12px * var(--cockpid-system-scale,1))}
     .tl-body[data-data-mode="v2"] .tl-v2-list-tools{display:flex;flex-wrap:wrap;gap:6px}
-    .tl-body[data-data-mode="v2"] #tlV2AddToggle{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;min-width:76px;min-height:36px;padding:6px 10px;font-size:13px;white-space:nowrap;border:1px solid currentColor;border-radius:7px}
+    .tl-body[data-data-mode="v2"] #tlV2AddToggle{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;min-width:76px;min-height:36px;padding:6px 10px;font-size:calc(13px * var(--cockpid-system-scale,1));white-space:nowrap;border:1px solid currentColor;border-radius:7px}
     .tl-body[data-data-mode="v2"] #tlV2AddToggle:disabled{opacity:.55;cursor:not-allowed}
-    [data-design="minimal"] #tlV2GenerateRepeats{margin:0 0 12px;padding:6px 0;border:0;background:transparent;color:#68716c;font-size:12px}
+    [data-design="minimal"] #tlV2GenerateRepeats{margin:0 0 12px;padding:6px 0;border:0;background:transparent;color:#68716c;font-size:calc(12px * var(--cockpid-system-scale,1))}
     [data-design="minimal"] .tl-v2-tasks{border-top:1px solid #ededeb}
     [data-design="minimal"] .tl-v2-row-main{min-height:58px;padding:0 2px;grid-template-columns:minmax(0,1fr) auto 34px 30px;gap:10px}
     [data-design="minimal"] .tl-v2-name{min-width:0;gap:10px}
@@ -772,11 +774,11 @@ function createInstance(ownerDocument){
     [data-design="minimal"] .tl-v2-current-details{grid-area:meta!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px * var(--tl-font,1))!important}
     [data-design="minimal"] .tl-v2-elapsed{grid-area:timer!important;justify-self:end;font-size:calc(12px * var(--tl-font,1))!important;line-height:1.3;font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--planner-accent,#386b59)}
     [data-design="minimal"] .tl-v2-finish-group{grid-area:actions!important;display:flex;align-items:stretch;gap:4px;min-width:0}
-    [data-design="minimal"] .tl-v2-current .tl-v2-finish-now{flex:1;min-width:0;min-height:36px!important;padding:6px 10px;border:0!important;border-radius:8px!important;background:var(--planner-accent,#386b59)!important;color:#fff!important;text-align:left;font-size:calc(12px * var(--tl-button,1))!important;font-weight:650}
+    [data-design="minimal"] .tl-v2-current .tl-v2-finish-now{flex:1;min-width:0;min-height:36px!important;padding:6px 10px;border:0!important;border-radius:8px!important;background:var(--planner-accent,#386b59)!important;color:#fff!important;text-align:left;font-size:calc(12px * var(--tl-button,1) * var(--cockpid-system-scale,1))!important;font-weight:650}
     [data-design="minimal"] .tl-v2-finish-options{position:relative;flex:none}
-    [data-design="minimal"] .tl-v2-finish-options>summary{display:grid;place-items:center;width:32px;height:36px;list-style:none;border-radius:8px;background:var(--planner-accent,#386b59);color:#fff;cursor:pointer;font-size:13px}
+    [data-design="minimal"] .tl-v2-finish-options>summary{display:grid;place-items:center;width:32px;height:36px;list-style:none;border-radius:8px;background:var(--planner-accent,#386b59);color:#fff;cursor:pointer;font-size:calc(13px * var(--cockpid-system-scale,1))}
     [data-design="minimal"] .tl-v2-finish-options>summary::-webkit-details-marker{display:none}
-    [data-design="minimal"] .tl-v2-finish-options>.tl-v2-finish-estimate{position:absolute;right:0;top:calc(100% + 6px);z-index:6;min-width:205px;min-height:38px!important;padding:8px 10px;border:1px solid #d9dfdc!important;border-radius:8px!important;background:#fff!important;color:#343734!important;text-align:left;font-size:12px!important;box-shadow:0 8px 24px #18251f1c}
+    [data-design="minimal"] .tl-v2-finish-options>.tl-v2-finish-estimate{position:absolute;right:0;top:calc(100% + 6px);z-index:6;min-width:205px;min-height:38px!important;padding:8px 10px;border:1px solid #d9dfdc!important;border-radius:8px!important;background:#fff!important;color:#343734!important;text-align:left;font-size:calc(12px * var(--cockpid-system-scale,1))!important;box-shadow:0 8px 24px #18251f1c}
     [data-design="minimal"] .tl-v2-finish-options>.tl-v2-finish-estimate:disabled{display:none}
   `;
   designStyle.textContent+=`
@@ -804,7 +806,7 @@ function createInstance(ownerDocument){
     [data-design="minimal"][data-data-mode="v2"] #tlV2RepeatShortcut{display:block}
     [data-design="minimal"] #tlV2GenerateRepeats{display:none!important}
     [data-design="minimal"] .tl-v2-current{grid-template-areas:"title title" "meta timer" "actions actions"}
-    [data-design="minimal"] .tl-v2-finish-group>.tl-v2-finish-estimate{flex:1;min-width:0;min-height:36px!important;padding:6px;font-size:12px!important;white-space:normal}
+    [data-design="minimal"] .tl-v2-finish-group>.tl-v2-finish-estimate{flex:1;min-width:0;min-height:36px!important;padding:6px;font-size:calc(12px * var(--cockpid-system-scale,1))!important;white-space:normal}
     [data-design="minimal"] .tl-v2-finish-group>.tl-v2-finish-now{white-space:normal;text-align:center}
   `;
   designStyle.textContent+=`

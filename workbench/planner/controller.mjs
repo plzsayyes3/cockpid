@@ -1,9 +1,10 @@
+import {applySystemFont} from './system-font.mjs?v=20261225-system-font1';
 import {BOOK_NAMES_KEY,BOOK_NAMES_EVENT,readBookNames,normalizeBookNames,bookViewName} from './book-names.mjs?v=20261225-view-names1';
 import {BOOK_PAPER_KEY,BOOK_PAPER_EVENT,readBookPaper,applyBookPaper,applyFrameBookPaper} from './book-paper.mjs?v=20261225-book-paper1';
 import {BOOK_COLOR_KEY,BOOK_COLOR_EVENT,readBookColor,normalizeBookColor,applyBookColor,applyFrameBookColor} from './book-color.mjs?v=20261225-book-accent1';
 import {BOOK_FONT_KEY,BOOK_FONT_EVENT,readBookFont,normalizeBookFont,applyBookFont,applyFrameBookFont} from './book-font.mjs?v=20261224-book-font1';
-import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261225-write-theme1';
-import {createNotebook} from './notebook.mjs?v=20261225-write-theme1';
+import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261225-system-font1';
+import {createNotebook} from './notebook.mjs?v=20261225-system-font1';
 import './layout.js?v=20261224-independent-panes';
 
 let instance;
@@ -14,8 +15,9 @@ export function mount(container){
 }
 function createPlanner(ownerDocument){
   const element=ownerDocument.createElement('div');element.dataset.planner='native';element.style.cssText='height:100%;min-height:0';
+  applySystemFont(element);
   const root=element.attachShadow({mode:'open'}),layout=globalThis.DuoPlannerLayout,view=ownerDocument.defaultView;
-  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261225-view-names1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
+  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261225-system-font1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
   const book=root.querySelector('.planner'),spQuery=view.matchMedia('(max-width: '+layout.SP_MAX_WIDTH+'px)'),prefs='cockpid.planner.panes.v2';
   const storage=view.localStorage,make=(tag,cls)=>{const e=ownerDocument.createElement(tag);if(cls)e.className=cls;return e;};
   let viewNames=readBookNames(storage);
