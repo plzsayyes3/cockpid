@@ -83,7 +83,7 @@ test('DUO calibration assets are independently versioned through the import chai
  for (const asset of ['repeat-creator.mjs','template-store.mjs']) {
    assert.ok(taskController.includes(asset+'?v='+repeatVersion));
  }
-  assert.ok(route.includes("planner/controller.mjs?v=20261225-write-theme1"));
+  assert.ok(route.includes("planner/controller.mjs?v=20261225-right-rail1"));
  assert.ok(route.includes("taskliner/controller.mjs?v=20261225-write-theme1"));
  assert.ok(controller.includes("taskliner/controller.mjs?v=20261225-write-theme1"));
  assert.ok(controller.includes("notebook.mjs?v="+plannerVersion));

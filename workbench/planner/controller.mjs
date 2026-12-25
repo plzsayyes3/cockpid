@@ -90,7 +90,7 @@ function createPlanner(ownerDocument){
   }
   const other=make('details','planner-other'),otherLabel=make('summary');indexFace(otherLabel,'other','その他');other.append(otherLabel);
   const primary=['tasks','calendar','inboxDaily'];
-  function addIndex(page,parent){const button=make('button');button.type='button';button.dataset.page=page.id;const name=bookViewName(viewNames,page.id,'rail')||page.label;button.setAttribute('aria-label',name);button.title=name;indexFace(button,page.id,name);button.onclick=()=>{change(()=>layout.selectPane(state,state.focus,page.id));other.open=false};parent.append(button)}
+  function addIndex(page,parent){const button=make('button');button.type='button';button.dataset.page=page.id;const name=bookViewName(viewNames,page.id,'rail')||page.label;button.setAttribute('aria-label',name);button.title=name;indexFace(button,page.id,name);button.onclick=()=>{change(()=>layout.selectPane(state,'right',page.id));other.open=false};parent.append(button)}
   for(const id of primary)addIndex(layout.page(id),indexButtons);indexButtons.append(other);
   for(const page of layout.pages.filter(p=>!primary.includes(p.id)&&p.id!=='display'))addIndex(page,other);
   const fullButton=make('button','planner-full-toggle'),fullLabel=indexFace(fullButton,'full','全面表示');fullButton.type='button';fullButton.onclick=()=>{change(()=>layout.toggleFull(state,spQuery.matches));other.open=false};other.append(fullButton);addIndex(layout.page('display'),rail);book.append(rail);
@@ -147,8 +147,8 @@ function createPlanner(ownerDocument){
     const needsMirror=nextVisible&&[...panes.values()].some(p=>!p.mirror.hidden);
     if(needsMirror){if(!mirrorObserver){mirrorObserver=new MutationObserver(scheduleMirror);mirrorObserver.observe(taskliner.root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class','data-state']});}scheduleMirror();}
     else if(mirrorObserver){mirrorObserver.disconnect();mirrorObserver=null;}
-    other.dataset.current=String(!primary.includes(state.pages[state.focus])&&state.pages[state.focus]!=='display');
-    for(const button of rail.querySelectorAll('[data-page]'))button.setAttribute('aria-pressed',String(button.dataset.page===state.pages[state.focus]));
+    other.dataset.current=String(!primary.includes(state.pages.right)&&state.pages.right!=='display');
+    for(const button of rail.querySelectorAll('[data-page]'))button.setAttribute('aria-pressed',String(button.dataset.page===state.pages.right));
   }
   root.addEventListener('compositionstart',()=>{composing=true});root.addEventListener('compositionend',()=>{composing=false;if(pendingAction){const action=pendingAction;pendingAction=null;queueMicrotask(()=>change(action))}});
   root.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'&&!composing&&!event.composedPath().some(node=>/^(TEXTAREA|INPUT|SELECT)$/.test(node?.tagName||'')||node?.isContentEditable))ownerDocument.getElementById('appClose')?.click()});

@@ -18,6 +18,27 @@ assert.equal(await page.locator('.planner-other').getAttribute('data-current'),'
 assert.equal(await page.locator('.planner-other').getAttribute('open'),null);
 assert.equal(await select('right').inputValue(),'daily');
 await select('right').selectOption('write');console.log('PASS consistent quiet line-icon rail, selection and collapsed Other state');
+// Rail navigation is always for the right page, regardless of focus or layout.
+const railButton=id=>page.locator(`.planner-index button[data-page=${id}]`);
+await select('left').selectOption('tasks');
+await railButton('calendar').click();
+assert.equal(await select('left').inputValue(),'tasks','the rail must never replace the left TaskLiner');
+assert.equal(await select('right').inputValue(),'calendar');
+await select('left').selectOption('daily');
+assert.equal(await railButton('calendar').getAttribute('aria-pressed'),'true','highlight follows the right page, not focus');
+await railButton('inboxDaily').click();assert.equal(await select('left').inputValue(),'daily');assert.equal(await select('right').inputValue(),'inboxDaily');
+await select('left').selectOption('daily');await page.locator('.planner-other summary').click();await railButton('write').click();
+assert.equal(await select('left').inputValue(),'daily');assert.equal(await select('right').inputValue(),'write');
+await select('left').selectOption('daily');await railButton('display').click();assert.equal(await select('left').inputValue(),'daily');assert.equal(await select('right').inputValue(),'display');
+await select('left').selectOption('tasks');await page.locator('.planner-other summary').click();await page.getByText('全面表示',{exact:true}).click();assert.equal(await side('right').isVisible(),false);
+await railButton('calendar').click();assert.equal(await side('right').isVisible(),true);assert.equal(await side('left').isVisible(),false);assert.equal(await select('left').inputValue(),'tasks');assert.equal(await select('right').inputValue(),'calendar');
+await page.locator('.planner-other summary').click();await page.getByText('2分割表示',{exact:true}).click();assert.equal(await side('left').isVisible(),true);assert.equal(await select('left').inputValue(),'tasks');
+await select('left').selectOption('tasks');await page.setViewportSize({width:390,height:780});await side('right').waitFor({state:'hidden'});
+await railButton('tasks').click();assert.equal(await side('right').isVisible(),true);assert.equal(await select('left').inputValue(),'tasks');assert.equal(await select('right').inputValue(),'tasks');
+await side('right').getByRole('button',{name:'左ページへ'}).click();assert.equal(await side('left').isVisible(),true);assert.equal(await select('left').inputValue(),'tasks');
+await page.setViewportSize({width:1400,height:900});await side('right').waitFor();await select('right').selectOption('write');
+console.log('PASS rail always changes right page, preserves manually selected left page, full/split/mobile');
+
 await select('left').selectOption('daily');await select('right').selectOption('daily');await date('left').waitFor();await date('right').waitFor();await date('left').fill('2026-12-22');await date('left').dispatchEvent('change');await date('right').fill('2026-12-23');await date('right').dispatchEvent('change');await editor('left').fill('左ページの下書き');await editor('right').fill('右ページの下書き');assert.equal(await editor('left').inputValue(),'左ページの下書き');assert.equal(await editor('right').inputValue(),'右ページの下書き');console.log('PASS independent Daily dates and input');
 const long=Array.from({length:200},(_,i)=>'Line '+i).join('\n');await editor('left').fill(long);await editor('left').evaluate(e=>{e.scrollTop=330;e.dispatchEvent(new Event('scroll'))});const originalScroll=await editor('left').evaluate(e=>e.scrollTop);assert.ok(originalScroll>100);await select('left').selectOption('calendar');await select('left').selectOption('daily');assert.equal(await editor('left').evaluate(e=>e.scrollTop),originalScroll);await page.reload();await editor('left').waitFor();assert.equal(await editor('left').evaluate(e=>e.scrollTop),originalScroll);await editor('left').fill('左ページの下書き');console.log('PASS per-pane scroll retention through switch and reload');
 await date('right').fill('2026-12-22');await date('right').dispatchEvent('change');assert.equal(await editor('right').inputValue(),'左ページの下書き');await editor('right').fill('共通の日付');assert.equal(await editor('left').inputValue(),'共通の日付');console.log('PASS shared same-date draft');
