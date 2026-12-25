@@ -90,4 +90,22 @@ await page.reload();await select('right').waitFor();assert.equal(await paper.inp
 await side('right').locator('#resetBookPaper').click();assert.equal(await page.evaluate(()=>localStorage.getItem('cockpid.planner.paper.v1')),null);assert.equal(await color.inputValue(),'#385a83');
 assert.notEqual(await css(page.locator('.planner-panel[data-side=right]'),'background-color'),'rgb(233, 237, 243)');
 console.log('PASS paper color across both panes, both TaskLiner designs, embedded pages, independent accent, reload & reset');
+// Renaming a view changes its title and navigation label, not its underlying ID.
+const taskName=side('right').locator('#viewName-tasks');await taskName.waitFor({timeout:4000});
+await select('left').selectOption('display');await taskName.fill('Task');await taskName.dispatchEvent('change');
+assert.equal(await side('left').locator('#viewName-tasks').inputValue(),'Task');
+await side('right').locator('#viewName-write').fill('Memo');await side('right').locator('#viewName-write').dispatchEvent('change');
+assert.equal(await select('left').locator('option[value=tasks]').textContent(),'Task');
+assert.equal(await select('right').locator('option[value=write]').textContent(),'Memo');
+assert.equal(await page.locator('.planner-index button[data-page=tasks]').getAttribute('aria-label'),'Task');
+await select('left').selectOption('write');assert.equal(await side('left').locator('#write #editor').isVisible(),true);assert.equal(await select('left').inputValue(),'write');
+await select('left').selectOption('tasks');assert.equal(await select('left').getAttribute('title'),'Task');assert.equal(await select('left').inputValue(),'tasks');
+await page.reload();await select('right').waitFor();assert.equal(await taskName.inputValue(),'Task');assert.equal(await select('left').inputValue(),'tasks');
+await side('right').locator('#viewName-calendar').fill('すごく長いカレンダーの表示タイトル');await side('right').locator('#viewName-calendar').dispatchEvent('change');
+await page.setViewportSize({width:390,height:500});await page.locator('.planner-other summary').click();
+assert.equal(await railScroll.evaluate(e=>e.scrollWidth),await railScroll.evaluate(e=>e.clientWidth));
+await page.setViewportSize({width:1400,height:900});await side('right').locator('#resetBookNames').click();
+assert.equal(await select('left').locator('option[value=tasks]').textContent(),'TaskLiner');assert.equal(await page.locator('.planner-index button[data-page=tasks]').getAttribute('aria-label'),'タスク');
+assert.equal(await page.evaluate(()=>localStorage.getItem('cockpid.planner.view-names.v1')),null);
+console.log('PASS view aliases update both panes, persist, preserve IDs, fit the rail and reset');
 await check();await browser.close();})().catch(e=>{console.error(e);process.exit(1)})

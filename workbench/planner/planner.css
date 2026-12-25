@@ -81,3 +81,5 @@
 
 /* Form controls inherit the book theme without changing browser-wide defaults. */
 :host{accent-color:var(--planner-accent,auto)}
+
+.planner-index .index-label.custom-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:normal;font-size:10px;line-height:1.16;max-height:2.32em}

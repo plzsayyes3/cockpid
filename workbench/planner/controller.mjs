@@ -1,8 +1,9 @@
+import {BOOK_NAMES_KEY,BOOK_NAMES_EVENT,readBookNames,normalizeBookNames,bookViewName} from './book-names.mjs?v=20261225-view-names1';
 import {BOOK_PAPER_KEY,BOOK_PAPER_EVENT,readBookPaper,applyBookPaper,applyFrameBookPaper} from './book-paper.mjs?v=20261225-book-paper1';
 import {BOOK_COLOR_KEY,BOOK_COLOR_EVENT,readBookColor,normalizeBookColor,applyBookColor,applyFrameBookColor} from './book-color.mjs?v=20261225-book-accent1';
 import {BOOK_FONT_KEY,BOOK_FONT_EVENT,readBookFont,normalizeBookFont,applyBookFont,applyFrameBookFont} from './book-font.mjs?v=20261224-book-font1';
 import {mount as mountTaskliner} from '../taskliner/controller.mjs?v=20261225-book-paper1';
-import {createNotebook} from './notebook.mjs?v=20261225-book-paper1';
+import {createNotebook} from './notebook.mjs?v=20261225-view-names1';
 import './layout.js?v=20261224-independent-panes';
 
 let instance;
@@ -14,10 +15,11 @@ export function mount(container){
 function createPlanner(ownerDocument){
   const element=ownerDocument.createElement('div');element.dataset.planner='native';element.style.cssText='height:100%;min-height:0';
   const root=element.attachShadow({mode:'open'}),layout=globalThis.DuoPlannerLayout,view=ownerDocument.defaultView;
-  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261225-book-paper1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
+  root.innerHTML=`<link rel="stylesheet" href="${new URL('./planner.css?v=20261225-view-names1',import.meta.url)}"><div class="planner independent-panes" aria-label="システム手帳"></div>`;
   const book=root.querySelector('.planner'),spQuery=view.matchMedia('(max-width: '+layout.SP_MAX_WIDTH+'px)'),prefs='cockpid.planner.panes.v2';
   const storage=view.localStorage,make=(tag,cls)=>{const e=ownerDocument.createElement(tag);if(cls)e.className=cls;return e;};
-  const title=id=>id==='tasks'?'TaskLiner':layout.page(id).label;
+  let viewNames=readBookNames(storage);
+  const title=id=>bookViewName(viewNames,id,'title')||layout.page(id).label;
   let state=layout.paneState(),visible=false,composing=false,pendingAction=null,taskliner=null,currentOwner=null,taskVisible=false,mirrorObserver=null,mirrorFrame=0;
   try{
     const saved=storage.getItem(prefs);
@@ -78,18 +80,37 @@ function createPlanner(ownerDocument){
     icon.setAttribute('class','index-icon');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width',id==='other'?'2.8':'1.6');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');
     path.setAttribute('d',glyphs[id]);icon.append(path);
     const label=make('span','index-label');
-    if(id==='inboxDaily'){label.append('Inbox',make('br'),'→Daily');}else if(id==='ai'){label.append('AI',make('br'),'アドバイス');}else label.textContent=text;
-    control.append(icon,label);return label;
+    paintIndexLabel(label,id,text,!!viewNames[id]);control.append(icon,label);return label;
+  }
+  function paintIndexLabel(label,id,text,custom){
+    label.replaceChildren();label.classList.toggle('custom-name',custom);
+    if(!custom&&id==='inboxDaily')label.append('Inbox',make('br'),'→Daily');
+    else if(!custom&&id==='ai')label.append('AI',make('br'),'アドバイス');
+    else label.textContent=text;
   }
   const other=make('details','planner-other'),otherLabel=make('summary');indexFace(otherLabel,'other','その他');other.append(otherLabel);
   const primary=['tasks','calendar','inboxDaily'];
-  function addIndex(page,parent){const button=make('button');button.type='button';button.dataset.page=page.id;const name=({display:'設定',tasks:'タスク',calendar:'カレンダー'})[page.id]||page.label;button.setAttribute('aria-label',name);indexFace(button,page.id,name);button.onclick=()=>{change(()=>layout.selectPane(state,state.focus,page.id));other.open=false};parent.append(button)}
+  function addIndex(page,parent){const button=make('button');button.type='button';button.dataset.page=page.id;const name=bookViewName(viewNames,page.id,'rail')||page.label;button.setAttribute('aria-label',name);button.title=name;indexFace(button,page.id,name);button.onclick=()=>{change(()=>layout.selectPane(state,state.focus,page.id));other.open=false};parent.append(button)}
   for(const id of primary)addIndex(layout.page(id),indexButtons);indexButtons.append(other);
   for(const page of layout.pages.filter(p=>!primary.includes(p.id)&&p.id!=='display'))addIndex(page,other);
   const fullButton=make('button','planner-full-toggle'),fullLabel=indexFace(fullButton,'full','全面表示');fullButton.type='button';fullButton.onclick=()=>{change(()=>layout.toggleFull(state,spQuery.matches));other.open=false};other.append(fullButton);addIndex(layout.page('display'),rail);book.append(rail);
+  function refreshViewNames(value=readBookNames(storage)){
+    viewNames=normalizeBookNames(value);
+    for(const [side,pane] of panes){
+      for(const option of pane.select.options)option.textContent=title(option.value);
+      pane.select.title=title(state.pages[side]);
+      for(const [id,frame] of pane.frames)frame.title=title(id);
+    }
+    for(const button of rail.querySelectorAll('[data-page]')){
+      const id=button.dataset.page,name=bookViewName(viewNames,id,'rail');
+      button.setAttribute('aria-label',name);button.title=name;paintIndexLabel(button.querySelector('.index-label'),id,name,!!viewNames[id]);
+    }
+  }
+  refreshViewNames();view.addEventListener(BOOK_NAMES_EVENT,event=>refreshViewNames(event.detail));
+  view.addEventListener('storage',event=>{if(event.key===BOOK_NAMES_KEY||event.key===null)refreshViewNames()});
   function persist(){try{storage.setItem(prefs,JSON.stringify(state))}catch{}}
   function change(action){if(composing||[...panes.values()].some(p=>p.notebook.isComposing())){pendingAction=action;(root.activeElement?.shadowRoot?.activeElement||root.activeElement)?.blur();return}state=action();persist();draw();}
-  function external(pane,page){if(!page.src)return null;if(!pane.frames.has(page.id)&&visible){const frame=make('iframe','planner-external-frame');frame.title=page.label;frame.addEventListener('load',()=>{applyFrameBookFont(frame,bookFont);applyFrameBookColor(frame,bookColor,page.id);applyFrameBookPaper(frame,bookPaper,page.id)});frame.src=new URL(page.src,import.meta.url).href;pane.content.append(frame);pane.frames.set(page.id,frame)}return pane.frames.get(page.id)||null;}
+  function external(pane,page){if(!page.src)return null;if(!pane.frames.has(page.id)&&visible){const frame=make('iframe','planner-external-frame');frame.title=title(page.id);frame.addEventListener('load',()=>{applyFrameBookFont(frame,bookFont);applyFrameBookColor(frame,bookColor,page.id);applyFrameBookPaper(frame,bookPaper,page.id)});frame.src=new URL(page.src,import.meta.url).href;pane.content.append(frame);pane.frames.set(page.id,frame)}return pane.frames.get(page.id)||null;}
   function getTaskliner(owner){const host=panes.get(owner).taskHost;
     if(!taskliner){taskliner=mountTaskliner(host,{mode:'planner'});taskVisible=true;}
     else if(taskliner.element.parentNode!==host){host.append(taskliner.element);taskliner.setLayoutMode('planner');}
@@ -112,7 +133,7 @@ function createPlanner(ownerDocument){
     book.style.gridTemplateColumns=single||stack?'minmax(0,1fr) 56px':'minmax(0,1fr) minmax(0,1fr) 56px';
     fullLabel.textContent=single?'2分割表示':'全面表示';fullButton.querySelector('path').setAttribute('d',single?glyphs.split:glyphs.full);fullButton.setAttribute('aria-pressed',String(single));
     for(const [side,pane] of panes){const page=layout.page(state.pages[side]),active=shown.includes(side),selected=active&&visible;
-      pane.select.value=page.id;pane.panel.hidden=!active;pane.panel.inert=!active;pane.panel.dataset.active=String(side===state.focus);pane.flip.hidden=!single;
+      pane.select.value=page.id;pane.select.title=title(page.id);pane.panel.hidden=!active;pane.panel.inert=!active;pane.panel.dataset.active=String(side===state.focus);pane.flip.hidden=!single;
       const frame=selected?external(pane,page):pane.frames.get(page.id);
       for(const f of pane.frames.values()){f.hidden=f!==frame||!active;f.inert=f.hidden}
       const isNotebook=page.side==='memo';pane.notebookHost.hidden=!isNotebook;pane.notebookHost.inert=!isNotebook||!active;

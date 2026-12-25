@@ -84,3 +84,11 @@ nav button:focus-visible{outline:2px solid var(--planner-accent,#59786c);outline
 
 #write,#inbox,#display{background:var(--planner-paper,transparent)}
 #display #bookPaperPresets button::before{box-shadow:inset 0 0 0 1px #0002}
+
+#display .book-view-names{margin:16px;padding:12px;border:1px solid var(--planner-paper-line,#ded8ca);border-radius:10px}
+#display .book-names-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#display .book-names-heading button{min-height:44px}
+#display .book-view-names p{margin:8px 0;color:var(--planner-paper-muted,#777467);line-height:1.5}
+#display #bookNamesFields label{display:grid;grid-template-columns:minmax(70px,1fr) minmax(0,1.4fr);align-items:center;gap:8px;margin:0;padding:6px 0}
+#display #bookNamesFields input{min-width:0;width:100%;margin:0;padding:8px;border:1px solid var(--planner-paper-line,#ded8ca);border-radius:7px;background:var(--planner-paper-surface,#fffdf8);font:inherit;min-height:40px}
+#display #bookNamesStatus:empty{display:none}
