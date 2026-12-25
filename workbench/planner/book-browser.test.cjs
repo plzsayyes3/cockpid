@@ -50,4 +50,26 @@ await side('right').locator('#bookFont').selectOption('Zen Kurenaido');assert.eq
 await select('left').selectOption('tasks');assert.match(await family(side('left').locator('[data-taskliner=native] .tl-body')),/Zen Kurenaido/);
 await side('right').locator('#bookFont').selectOption('individual');assert.doesNotMatch(await family(side('left').locator('[data-taskliner=native] .tl-body')),/Zen Kurenaido/);
 assert.doesNotMatch(await family(select('left')),/Zen Kurenaido/);
-console.log('PASS shared book font reaches all pane types and restores individual settings');await check();await browser.close();})().catch(e=>{console.error(e);process.exit(1)})
+console.log('PASS shared book font reaches all pane types and restores individual settings');// A custom book color reaches both sides without mutating TaskLiner settings.
+const color=side('right').locator('#bookColor');await color.waitFor({timeout:4000});
+await select('left').selectOption('display');await color.fill('#385a83');
+assert.equal(await side('left').locator('#bookColor').inputValue(),'#385a83');
+const css=(locator,property)=>locator.evaluate((e,key)=>getComputedStyle(e).getPropertyValue(key).trim(),property);
+assert.equal(await css(page.locator('.planner-index button[data-page=display]'),'color'),'rgb(56, 90, 131)');
+assert.equal(await css(side('right').locator('#shift'),'accent-color'),'rgb(56, 90, 131)');
+await select('left').selectOption('write');assert.equal(await css(side('left').locator('#send'),'background-color'),'rgb(56, 90, 131)');
+await select('left').selectOption('daily');assert.equal(await css(side('left').locator('.daily-actions button').first(),'background-color'),'rgb(56, 90, 131)');
+await select('left').selectOption('tasks');
+const body=side('left').locator('[data-taskliner=native] .tl-body');
+assert.equal(await css(body,'--accent'),'#385a83');
+await side('left').locator('#tlMenuToggle').click();await side('left').locator('#tlDesign').selectOption('minimal');
+assert.equal(await css(body,'--accent'),'#385a83');
+for(const external of ['calendar','inboxDaily','ai','cards']){
+ await select('left').selectOption(external);
+ await page.waitForFunction(()=>{const frame=[...document.querySelector('[data-planner]').shadowRoot.querySelectorAll('[data-side=left] iframe')].find(e=>!e.hidden);return frame?.contentDocument?.documentElement&&getComputedStyle(frame.contentDocument.documentElement).getPropertyValue('--planner-accent').trim()==='#385a83'});
+}
+await page.reload();await select('right').waitFor();assert.equal(await color.inputValue(),'#385a83');
+await side('right').locator('#resetBookColor').click();assert.equal(await page.evaluate(()=>localStorage.getItem('cockpid.planner.accent.v1')),null);
+await select('left').selectOption('tasks');assert.notEqual(await css(side('left').locator('[data-taskliner=native] .tl-body'),'--accent'),'#385a83');
+console.log('PASS custom accent across both panes, both task designs, embedded pages, reload and reset');
+await check();await browser.close();})().catch(e=>{console.error(e);process.exit(1)})
